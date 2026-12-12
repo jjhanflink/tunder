@@ -137,7 +137,7 @@
     color: var(--muted);
     margin-bottom: 6px;
   }
-  select, input[type="text"], input[type="password"] {
+  select, input[type="text"], input[type="password"], textarea {
     width: 100%;
     background: var(--bg);
     border: 1px solid var(--border);
@@ -146,8 +146,9 @@
     border-radius: 10px;
     font-size: 0.9rem;
     outline: none;
+    font-family: inherit;
   }
-  select:focus, input:focus { border-color: var(--green); }
+  select:focus, input:focus, textarea:focus { border-color: var(--green); }
   .btn {
     border: none;
     border-radius: 12px;
@@ -176,6 +177,16 @@
   }
   .btn-sm { padding: 6px 10px; font-size: 0.78rem; border-radius: 8px; }
   .row-gap { display: flex; gap: 8px; align-items: center; }
+  .filter-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .filter-row-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
   .toggle-group {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -304,7 +315,7 @@
     display: flex;
     flex-direction: column;
     gap: 6px;
-    max-height: 190px;
+    max-height: 210px;
     overflow-y: auto;
     padding-right: 4px;
   }
@@ -398,6 +409,42 @@
     border: 1px solid rgba(29, 185, 84, 0.35);
     display: inline-flex;
     align-items: center;
+  }
+
+  /* Folder Manager Modal */
+  .folder-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    max-height: 140px;
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+  .folder-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 5px 9px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .folder-pill.active {
+    border-color: var(--green);
+    background: var(--green-dim);
+  }
+  .folder-del {
+    background: none;
+    border: none;
+    color: var(--red);
+    font-weight: 800;
+    cursor: pointer;
+    font-size: 0.8rem;
+    padding: 0 2px;
   }
 
   /* Live Setup Box */
@@ -722,8 +769,9 @@
     padding: 20px;
     display: flex;
     flex-direction: column;
-    gap: 14px;
-    max-height: 86vh;
+    gap: 12px;
+    max-height: 88vh;
+    overflow-y: auto;
   }
   .tut-dots {
     display: flex;
@@ -800,11 +848,7 @@
     cursor: pointer;
     text-align: left;
   }
-  .picker-track-row:hover {
-    border-color: var(--green);
-    background: var(--green-dim);
-  }
-  .picker-track-row.selected {
+  .picker-track-row:hover, .picker-track-row.selected {
     border-color: var(--green);
     background: var(--green-dim);
   }
@@ -888,8 +932,9 @@
         <button id="modeDemoBtn" class="mode-btn active" type="button">Demo Mode</button>
         <button id="modeLiveBtn" class="mode-btn" type="button">Live Spotify</button>
       </div>
+      <button id="folderModalBtn" class="icon-pill" type="button">📁 Folders</button>
       <button id="syncModalBtn" class="icon-pill" type="button">☁ Sync</button>
-      <button id="tutorialBtn" class="icon-pill" type="button">? Tutorial</button>
+      <button id="tutorialBtn" class="icon-pill" type="button">?</button>
     </div>
   </header>
 
@@ -939,7 +984,10 @@
   <!-- Main Setup View (Stage 1 & Stage 2) -->
   <main id="setupView" style="display:flex;flex-direction:column;gap:14px;">
     <section class="card-panel">
-      <div class="panel-title"><span>1. Choose Source</span></div>
+      <div class="panel-title">
+        <span>1. Choose Source</span>
+        <button id="openFoldersFromSrcBtn" class="icon-pill" type="button" style="font-size:0.72rem;padding:4px 9px;">📁 Manage Folders</button>
+      </div>
 
       <div>
         <label class="field-label" for="sourceTypeSelect">Source Type</label>
@@ -950,15 +998,18 @@
         </select>
       </div>
 
-      <div id="sourcePlaylistWrap" style="display:flex;flex-direction:column;gap:8px;">
-        <label class="field-label" for="sourcePlaylistSelect">Source Playlist</label>
-        <div class="row-gap">
-          <input id="sourcePlaylistSearch" type="text" placeholder="Filter playlists (e.g. Freshman Year)..." style="flex:1;">
-          <select id="sourcePlaylistSort" style="width:142px;flex-shrink:0;" aria-label="Sort playlists">
-            <option value="default">Spotify Order</option>
-            <option value="az">A → Z</option>
-            <option value="za">Z → A</option>
-            <option value="count">Most Tracks</option>
+      <div id="sourcePlaylistWrap" class="filter-bar">
+        <label class="field-label" for="sourcePlaylistSelect" style="margin-bottom:0;">Source Playlist</label>
+        <input id="sourcePlaylistSearch" type="text" placeholder="Search source playlists (e.g. Freshman Year)...">
+        <div class="filter-row-2">
+          <select id="sourceFolderFilter" aria-label="Filter source by folder">
+            <option value="all">Folder: All</option>
+          </select>
+          <select id="sourcePlaylistSort" aria-label="Sort source playlists">
+            <option value="default">Sort: Spotify Order</option>
+            <option value="az">Sort: A → Z</option>
+            <option value="za">Sort: Z → A</option>
+            <option value="count">Sort: Most Tracks</option>
           </select>
         </div>
         <select id="sourcePlaylistSelect"></select>
@@ -1014,6 +1065,22 @@
         </div>
       </div>
       <p class="subtext">Swiping Right adds the track to all selected destination playlists at once.</p>
+
+      <div class="filter-bar">
+        <input id="targetPlaylistSearch" type="text" placeholder="Search destination playlists...">
+        <div class="filter-row-2">
+          <select id="targetFolderFilter" aria-label="Filter destinations by folder">
+            <option value="all">Folder: All</option>
+          </select>
+          <select id="targetPlaylistSort" aria-label="Sort destination playlists">
+            <option value="selected">Sort: Selected First</option>
+            <option value="default">Sort: Spotify Order</option>
+            <option value="az">Sort: A → Z</option>
+            <option value="za">Sort: Z → A</option>
+            <option value="count">Sort: Most Tracks</option>
+          </select>
+        </div>
+      </div>
 
       <div id="targetPlaylistsList" class="target-grid"></div>
 
@@ -1129,6 +1196,41 @@
   </footer>
 </div>
 
+<!-- Folder Manager Modal -->
+<div id="folderModal" class="modal-backdrop">
+  <div class="modal-card">
+    <div class="panel-title">
+      <span>📁 Tunder Folders</span>
+      <button id="closeFolderModalBtn" class="icon-pill" type="button">✕</button>
+    </div>
+    <p class="subtext">All your folders &amp; nested subfolders are loaded below. Pick any folder pill to view, add, or remove playlists—or create new folders anytime.</p>
+
+    <div class="row-gap">
+      <input id="newFolderNameInput" type="text" placeholder="New folder or subfolder (e.g. DJ > House)...">
+      <button id="createFolderBtn" class="btn btn-primary btn-sm" type="button">+ Add</button>
+    </div>
+
+    <div id="folderPillsList" class="folder-pills"></div>
+
+    <div id="folderAssignArea" class="hidden" style="display:flex;flex-direction:column;gap:8px;">
+      <div class="panel-title" style="font-size:0.84rem;">
+        <span>Playlists in <strong id="activeFolderLabel" style="color:var(--green);">Folder</strong></span>
+        <span id="activeFolderCount" class="subtext">0 assigned</span>
+      </div>
+      <input id="folderPlaylistSearch" type="text" placeholder="Filter playlists to assign...">
+      <div id="folderAssignList" class="target-grid" style="max-height:190px;"></div>
+
+      <details style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:8px 10px;">
+        <summary style="font-size:0.78rem;font-weight:700;color:var(--muted);cursor:pointer;">Bulk Paste Playlist Names (One per line)</summary>
+        <div style="display:flex;flex-direction:column;gap:7px;margin-top:8px;">
+          <textarea id="bulkFolderPasteInput" rows="3" placeholder="Paste playlist names here, one per line..."></textarea>
+          <button id="bulkFolderMatchBtn" class="btn btn-secondary btn-sm" type="button">Match &amp; Assign to Folder</button>
+        </div>
+      </details>
+    </div>
+  </div>
+</div>
+
 <!-- Pick Starting Song Modal -->
 <div id="startSongModal" class="modal-backdrop">
   <div class="modal-card">
@@ -1153,7 +1255,7 @@
 
     <div id="tutSlide0">
       <h3 style="font-size:1rem;margin-bottom:6px;">1. Pick Source, Order &amp; Starting Song</h3>
-      <p class="subtext">Choose a playlist, Liked Songs, or a Genre. Toggle Ascending (Top → Bottom) or Descending (Bottom → Top), optionally pick any starting track, and check one or more destination playlists.</p>
+      <p class="subtext">Search, sort, or filter playlists by folder. Toggle Ascending (Top → Bottom) or Descending (Bottom → Top), optionally pick any starting track, and check one or more destination playlists.</p>
     </div>
 
     <div id="tutSlide1" class="hidden">
@@ -1204,7 +1306,7 @@
       <span>Phone ↔ Laptop Cloud Sync</span>
       <button id="syncCloseBtn" class="icon-pill" type="button">✕</button>
     </div>
-    <p class="subtext">Connect a free Supabase project (table <code>tunder_sessions</code> with columns <code>user_id text primary key, payload jsonb</code>) to sync only lightweight session progress across devices.</p>
+    <p class="subtext">Connect a free Supabase project (table <code>tunder_sessions</code> with columns <code>user_id text primary key, payload jsonb</code>) to sync lightweight session progress and custom folders across devices.</p>
     <div>
       <label class="field-label" for="sbUrlInput">Supabase Project URL</label>
       <input id="sbUrlInput" type="text" placeholder="https://xyzcompany.supabase.co">
@@ -1219,7 +1321,7 @@
     </div>
     <hr style="border:none;border-top:1px solid var(--border);">
     <div class="row-gap" style="justify-content:space-between;">
-      <button id="exportJsonBtn" class="btn btn-secondary btn-sm" type="button">Export Session Backup</button>
+      <button id="exportJsonBtn" class="btn btn-secondary btn-sm" type="button">Export Backup</button>
       <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
         Import Backup
         <input id="importJsonInput" type="file" accept=".json" class="hidden">
@@ -1266,6 +1368,200 @@ const DEMO_SHAZAM = [
   { id: 's2', uri: 'spotify:track:shazam2', title: 'Armed & Dangerous', artist: 'Juice WRLD', album: 'Armed & Dangerous', year: '2018', added: '2026-12-09', durationMs: 24000, freq: 369.99, art: makeArt('#ef4444', '#450a0a', 'SHAZAM 2'), url: 'https://open.spotify.com', artistUrl: 'https://open.spotify.com', albumUrl: 'https://open.spotify.com', genre: 'hip-hop' }
 ];
 
+// Complete pre-seeded folder & nested subfolder hierarchy from your Spotify library
+const INITIAL_LIVE_FOLDERS = [
+  {
+    id: 'lf_locations',
+    mode: 'live',
+    name: 'Locations (All)',
+    defaultNames: ['Florida', 'Carnival', 'Beach', 'Oak Island', 'Topsail Island', 'Kiawah Island', 'Piedmont Triad']
+  },
+  {
+    id: 'lf_loc_florida',
+    mode: 'live',
+    name: 'Locations > Florida',
+    defaultNames: ['Florida', 'Carnival']
+  },
+  {
+    id: 'lf_loc_beach',
+    mode: 'live',
+    name: 'Locations > Beach',
+    defaultNames: ['Beach', 'Oak Island', 'Topsail Island', 'Kiawah Island']
+  },
+  {
+    id: 'lf_loc_downtown',
+    mode: 'live',
+    name: 'Locations > Downtown',
+    defaultNames: ['Piedmont Triad']
+  },
+  {
+    id: 'lf_cultura',
+    mode: 'live',
+    name: 'Cultura',
+    defaultNames: [
+      'Actual Good Songs', 'Vibe', 'Ball Knowledge Encyclopedia', 'Epic', 'MegaReggaetron',
+      'Ferda Tailgate', 'Munchie Music', 'Instagram', 'Rock Star Sh*t', 'Car', 'Bass Boosted'
+    ]
+  },
+  {
+    id: 'lf_artists',
+    mode: 'live',
+    name: 'Artists',
+    defaultNames: [
+      'Juice 999', 'Polo WRLD', 'Planeta Mio', 'AND WUN', 'The Swift Saver',
+      'The Night Show: Official Setlist', 'EASTer en Miami', 'Upfall ONG', 'Feid Fiend',
+      'Consolation Funny Money', 'Myke "Twin" Towers', 'Higher than Standards', 'Club Global',
+      'Slaughter Gang Initiation Soundtrack', 'Lil Rappers', 'Trust Issues', 'Whole Lotta Music',
+      'Demboyz', "Chef's Make Out Session", 'Simpler Times', 'Let There be Rap',
+      'BITCHES LUV ME', 'To Pimp Like Me', 'Juice WRLD - Unreleased & Leaks (2026 Collective)',
+      '360º', 'Postworthy', 'Gone Boating', 'Ski Season', 'Ayo and Teo- Sing and Dance',
+      'Marco Polo', 'YBN Sh*t', 'Unreleased Juice'
+    ]
+  },
+  {
+    id: 'lf_ncsu',
+    mode: 'live',
+    name: 'NCSU (All)',
+    defaultNames: [
+      'Freshman Year Winter Break', 'Freshman Year Semester 1', 'Freshman Year Semester 2', 'Freshman Year',
+      'Sophomore Year', 'Junior Year', 'Senior Year',
+      'BONUS: 2026 Summer', 'BONUS: 2024 Summer', 'BONUS: 2025 Summer', 'NCSU',
+      'Time Travel Destination: 2016', 'White Liar', 'brent-o-ween playlist',
+      'Chapter Retreat 2025 ⛰️', 'Brent Mansion Background Noise', 'New Brent Playlist'
+    ]
+  },
+  {
+    id: 'lf_ncsu_undergrad',
+    mode: 'live',
+    name: 'NCSU > Undergraduate (All)',
+    defaultNames: [
+      'Freshman Year Winter Break', 'Freshman Year Semester 1', 'Freshman Year Semester 2', 'Freshman Year',
+      'Sophomore Year', 'Junior Year', 'Senior Year',
+      'BONUS: 2026 Summer', 'BONUS: 2024 Summer', 'BONUS: 2025 Summer', 'NCSU'
+    ]
+  },
+  {
+    id: 'lf_ncsu_freshman',
+    mode: 'live',
+    name: 'NCSU > Undergraduate > Freshman Year',
+    defaultNames: ['Freshman Year Winter Break', 'Freshman Year Semester 1', 'Freshman Year Semester 2', 'Freshman Year']
+  },
+  {
+    id: 'lf_ncsu_sophomore',
+    mode: 'live',
+    name: 'NCSU > Undergraduate > Sophomore Year',
+    defaultNames: ['Sophomore Year']
+  },
+  {
+    id: 'lf_ncsu_junior',
+    mode: 'live',
+    name: 'NCSU > Undergraduate > Junior Year',
+    defaultNames: ['Junior Year']
+  },
+  {
+    id: 'lf_ncsu_senior',
+    mode: 'live',
+    name: 'NCSU > Undergraduate > Senior Year',
+    defaultNames: ['Senior Year']
+  },
+  {
+    id: 'lf_ncsu_brent',
+    mode: 'live',
+    name: 'NCSU > Brent Mansion',
+    defaultNames: [
+      'Time Travel Destination: 2016', 'White Liar', 'brent-o-ween playlist',
+      'Chapter Retreat 2025 ⛰️', 'Brent Mansion Background Noise', 'New Brent Playlist'
+    ]
+  },
+  {
+    id: 'lf_dj',
+    mode: 'live',
+    name: 'DJ (All)',
+    defaultNames: [
+      'Feid Set', 'Brent Halloween Playlist', 'Boy Band Beats', 'Set 2', 'Playa Brent Playlist',
+      'Música Pa La Playa', 'DJ Red Dot: Best (Trick)Shots', 'Set 9', 'Set 8', 'Set 7', 'Set 6',
+      'OJA', 'Set 5', 'Set 4', 'Set 3', 'Set 1',
+      'Freshman Se(T)mester 2', 'Sophomore Se(T)mester 1', 'Junior Se(T)mester 2', 'Junior Se(T)mester 1',
+      'Summer Se(T)ssion 2', 'Sophomore Se(T)mester 2', 'Summer Se(T)ssion 1', 'Freshman Se(T)mester 1',
+      'Gig #2: B(OO)rent', 'Gig #1: Playa Brent',
+      'DJ Mixed', 'Set Stoppers', 'Set Starters', 'Spotify Sorted',
+      'Rap/HipHop', 'AfroBeats', 'DJ Singles', 'MusiCasa', 'Perreadditions'
+    ]
+  },
+  {
+    id: 'lf_dj_sets',
+    mode: 'live',
+    name: 'DJ > Sets',
+    defaultNames: [
+      'Feid Set', 'Brent Halloween Playlist', 'Boy Band Beats', 'Set 2', 'Playa Brent Playlist',
+      'Música Pa La Playa', 'DJ Red Dot: Best (Trick)Shots', 'Set 9', 'Set 8', 'Set 7', 'Set 6',
+      'OJA', 'Set 5', 'Set 4', 'Set 3', 'Set 1'
+    ]
+  },
+  {
+    id: 'lf_dj_ncsu_sets',
+    mode: 'live',
+    name: 'DJ > NC State Sets',
+    defaultNames: [
+      'Freshman Se(T)mester 2', 'Sophomore Se(T)mester 1', 'Junior Se(T)mester 2', 'Junior Se(T)mester 1',
+      'Summer Se(T)ssion 2', 'Sophomore Se(T)mester 2', 'Summer Se(T)ssion 1', 'Freshman Se(T)mester 1'
+    ]
+  },
+  {
+    id: 'lf_dj_gig_sets',
+    mode: 'live',
+    name: 'DJ > Gig Sets',
+    defaultNames: ['Gig #2: B(OO)rent', 'Gig #1: Playa Brent']
+  },
+  {
+    id: 'lf_dj_set_tools',
+    mode: 'live',
+    name: 'DJ > Set Tools (All)',
+    defaultNames: [
+      'DJ Mixed', 'Set Stoppers', 'Set Starters', 'Spotify Sorted',
+      'Rap/HipHop', 'AfroBeats', 'DJ Singles', 'MusiCasa', 'Perreadditions'
+    ]
+  },
+  {
+    id: 'lf_dj_singles',
+    mode: 'live',
+    name: 'DJ > Set Tools > DJ Singles',
+    defaultNames: ['Rap/HipHop', 'AfroBeats', 'DJ Singles', 'MusiCasa', 'Perreadditions']
+  },
+  {
+    id: 'lf_times',
+    mode: 'live',
+    name: 'Times (All)',
+    defaultNames: [
+      'Childhood', 'Crunktion', 'Relajo Reunión', 'Rager Rally', "I'm Just a Chill House Party",
+      'Party Time', 'Nightlife', 'Your Top Songs 2021', 'Christmas', 'Tennis',
+      'Your Top Songs 2020', 'Wrestling', 'Quarantine', 'Baseball', 'Camping', 'Summer', 'Graduation'
+    ]
+  },
+  {
+    id: 'lf_times_party',
+    mode: 'live',
+    name: 'Times > Party Times',
+    defaultNames: ['Crunktion', 'Relajo Reunión', 'Rager Rally', "I'm Just a Chill House Party", 'Party Time']
+  },
+  {
+    id: 'lf_archives',
+    mode: 'live',
+    name: 'ARCHIVES- OUT OF COMMISSION (All)',
+    defaultNames: [
+      'The Boys', 'SHPE GALA 2026', 'ALR SPANISH BANGERS', 'Diles', 'HESS 237 Playlist',
+      'Numbers', 'My Wrapped Rewind', 'Your Top Songs 2025', 'Your Top Songs 2024',
+      'Willis Orr', 'Musical Enlightenment'
+    ]
+  },
+  {
+    id: 'lf_archives_collab',
+    mode: 'live',
+    name: 'ARCHIVES > Collaborative Efforts',
+    defaultNames: ['The Boys', 'SHPE GALA 2026', 'ALR SPANISH BANGERS', 'Diles', 'HESS 237 Playlist']
+  }
+];
+
 const state = {
   mode: 'demo',
   clientId: '',
@@ -1286,7 +1582,9 @@ const state = {
   selectedTargetIds: new Set(['demo_bball']),
   readOrder: 'top',
 
-  // Starting song state & cache
+  folders: {},
+  activeFolderEditId: null,
+
   startTrackIndex: 0,
   startTrackSummary: '#1 — Beginning of queue',
   trackCache: {},
@@ -1302,7 +1600,6 @@ const state = {
   sourceMeta: { name: '', url: '' },
   reviewingUnsureOnly: false,
 
-  // Anti-glitch playback state
   isPlaying: false,
   positionMs: 0,
   durationMs: 30000,
@@ -1346,23 +1643,96 @@ function escapeHtml(str) {
 }
 
 /* ---------- Storage & Cloud Sync ---------- */
+function ensureSeedFolders() {
+  let changed = false;
+  if (!Object.values(state.folders).some(f => f.mode === 'demo')) {
+    state.folders.demo_f1 = { id: 'demo_f1', mode: 'demo', name: 'Workouts & Sports', playlistIds: ['demo_bball', 'demo_gym'] };
+    state.folders.demo_f2 = { id: 'demo_f2', mode: 'demo', name: 'DJ & Parties', playlistIds: ['demo_pregame', 'demo_mega'] };
+    changed = true;
+  }
+  const hasFullLiveSeed = Object.keys(state.folders).some(k => k.startsWith('lf_'));
+  if (!hasFullLiveSeed) {
+    // Replace old empty top-level stubs if user hasn't customized them yet
+    for (const [k, v] of Object.entries(state.folders)) {
+      if (v.mode === 'live' && (!v.playlistIds || v.playlistIds.length === 0)) {
+        delete state.folders[k];
+      }
+    }
+    for (const f of INITIAL_LIVE_FOLDERS) {
+      state.folders[f.id] = {
+        id: f.id,
+        mode: 'live',
+        name: f.name,
+        defaultNames: [...f.defaultNames],
+        playlistIds: [],
+        hydrated: false
+      };
+    }
+    changed = true;
+  }
+  if (changed) {
+    try { localStorage.setItem('tunder_folders_v2', JSON.stringify(state.folders)); } catch (e) {}
+  }
+}
+
+function hydrateSeedFoldersWithLivePlaylists() {
+  if (!state.livePlaylists.length) return;
+  const byName = new Map();
+  for (const p of state.livePlaylists) {
+    const key = p.name.trim().toLowerCase();
+    if (!byName.has(key)) byName.set(key, []);
+    byName.get(key).push(p.id);
+  }
+
+  let updated = false;
+  for (const f of Object.values(state.folders)) {
+    if (f.mode === 'live' && Array.isArray(f.defaultNames) && !f.hydrated) {
+      const matchedIds = new Set(f.playlistIds || []);
+      for (const rawName of f.defaultNames) {
+        const ids = byName.get(rawName.trim().toLowerCase());
+        if (ids) ids.forEach(id => matchedIds.add(id));
+      }
+      f.playlistIds = [...matchedIds];
+      f.hydrated = true;
+      updated = true;
+    }
+  }
+  if (updated) {
+    try { localStorage.setItem('tunder_folders_v2', JSON.stringify(state.folders)); } catch (e) {}
+  }
+}
+
 function loadLocalState() {
   try {
     state.clientId = localStorage.getItem('tunder_client_id') || DEFAULT_CLIENT_ID;
     $('clientIdInput').value = state.clientId;
     const savedSessions = localStorage.getItem('tunder_sessions_v2');
     if (savedSessions) state.sessions = JSON.parse(savedSessions);
+    const savedFolders = localStorage.getItem('tunder_folders_v2');
+    if (savedFolders) state.folders = JSON.parse(savedFolders);
+    ensureSeedFolders();
+
     const sbUrl = localStorage.getItem('tunder_sb_url') || '';
     const sbKey = localStorage.getItem('tunder_sb_key') || '';
     $('sbUrlInput').value = sbUrl;
     $('sbKeyInput').value = sbKey;
     if (sbUrl && sbKey) $('sbStatus').textContent = 'Configured';
-  } catch (e) {}
+  } catch (e) {
+    ensureSeedFolders();
+  }
 }
 
 function saveSessions() {
   try {
     localStorage.setItem('tunder_sessions_v2', JSON.stringify(state.sessions));
+    localStorage.setItem('tunder_folders_v2', JSON.stringify(state.folders));
+  } catch (e) {}
+  pushCloudSync();
+}
+
+function saveFolders() {
+  try {
+    localStorage.setItem('tunder_folders_v2', JSON.stringify(state.folders));
   } catch (e) {}
   pushCloudSync();
 }
@@ -1382,7 +1752,10 @@ async function pushCloudSync() {
         'Content-Type': 'application/json',
         'Prefer': 'resolution=merge-duplicates'
       },
-      body: JSON.stringify({ user_id: uid, payload: state.sessions })
+      body: JSON.stringify({
+        user_id: uid,
+        payload: { sessions: state.sessions, folders: state.folders }
+      })
     });
     $('syncIndicator').textContent = res.ok ? '☁ Synced' : 'Sync Error';
   } catch (e) {
@@ -1402,9 +1775,19 @@ async function pullCloudSync() {
     if (res.ok) {
       const rows = await res.json();
       if (rows.length && rows[0].payload) {
-        state.sessions = { ...state.sessions, ...rows[0].payload };
+        const p = rows[0].payload;
+        if (p.sessions || p.folders) {
+          if (p.sessions) state.sessions = { ...state.sessions, ...p.sessions };
+          if (p.folders) state.folders = { ...state.folders, ...p.folders };
+        } else {
+          state.sessions = { ...state.sessions, ...p };
+        }
+        ensureSeedFolders();
+        hydrateSeedFoldersWithLivePlaylists();
         localStorage.setItem('tunder_sessions_v2', JSON.stringify(state.sessions));
-        renderSessionsList();
+        localStorage.setItem('tunder_folders_v2', JSON.stringify(state.folders));
+        renderFolderDropdowns();
+        renderLibrarySelectors();
         $('syncIndicator').textContent = '☁ Synced';
         $('sbStatus').textContent = 'Synced ✓';
       }
@@ -1554,6 +1937,7 @@ async function initLiveSpotify() {
     $('liveDisconnectedView').classList.remove('hidden');
     $('liveConnectedView').classList.add('hidden');
     $('spotifyUserBadge').classList.add('hidden');
+    renderFolderDropdowns();
     renderLibrarySelectors();
     return;
   }
@@ -1600,9 +1984,11 @@ async function fetchLivePlaylists() {
   }
   state.livePlaylists = items;
   state.trackCache = {};
+  hydrateSeedFoldersWithLivePlaylists();
   if (items.length && ![...state.selectedTargetIds].some(id => items.some(p => p.id === id))) {
     state.selectedTargetIds = new Set([items[0].id]);
   }
+  renderFolderDropdowns();
   renderLibrarySelectors();
 }
 
@@ -1767,7 +2153,6 @@ function loadSpotifySDK() {
       if (!s) return;
       const activeTrack = state.queue[state.currentIndex];
       const sdkTrack = s.track_window?.current_track;
-      // Ignore stale SDK state events from tracks the user already skipped past
       if (activeTrack && sdkTrack) {
         const uriMatch = sdkTrack.uri === activeTrack.uri ||
           sdkTrack.linked_from?.uri === activeTrack.uri ||
@@ -1852,7 +2237,6 @@ function playCurrentTrack(startPosMs = 0, immediate = false) {
       return;
     }
 
-    // Demo Mode Web Audio Synth
     try {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!state.audioCtx) state.audioCtx = new AudioCtx();
@@ -1880,7 +2264,6 @@ function playCurrentTrack(startPosMs = 0, immediate = false) {
   if (immediate) {
     executePlay();
   } else {
-    // 300ms debounce prevents overlapping Spotify API calls when rapidly spamming Skip
     const delay = state.mode === 'live' ? 300 : 90;
     state.playDebounceTimer = setTimeout(executePlay, delay);
   }
@@ -1919,7 +2302,6 @@ async function togglePlayPause() {
     const s = await state.sdkPlayer.getCurrentState();
     const activeTrack = state.queue[state.currentIndex];
     const sdkUri = s?.track_window?.current_track?.uri;
-    // If SDK hasn't loaded the current card's track yet (e.g. paused right after rapid skipping), start it cleanly
     if (!s || (activeTrack && sdkUri !== activeTrack.uri)) {
       playCurrentTrack(state.positionMs, true);
       return;
@@ -1966,9 +2348,161 @@ function updatePlayerUI() {
   $('seekSlider').value = ratio;
 }
 
-/* ---------- Library, Source Sorting & Selected Destinations Popover ---------- */
+/* ---------- Custom Tunder Folders ---------- */
+function getModeFolders() {
+  return Object.values(state.folders).filter(f => f.mode === state.mode);
+}
+
+function renderFolderDropdowns() {
+  const folders = getModeFolders();
+  [$('sourceFolderFilter'), $('targetFolderFilter')].forEach(sel => {
+    if (!sel) return;
+    const prev = sel.value;
+    sel.innerHTML = '<option value="all">Folder: All</option>';
+    for (const f of folders) {
+      const opt = document.createElement('option');
+      opt.value = f.id;
+      opt.textContent = `📁 ${f.name} (${(f.playlistIds || []).length})`;
+      sel.appendChild(opt);
+    }
+    if (prev === 'all' || folders.some(f => f.id === prev)) {
+      sel.value = prev;
+    } else {
+      sel.value = 'all';
+    }
+  });
+}
+
+function openFolderModal() {
+  const folders = getModeFolders();
+  if (!state.activeFolderEditId || !state.folders[state.activeFolderEditId] || state.folders[state.activeFolderEditId].mode !== state.mode) {
+    state.activeFolderEditId = folders[0]?.id || null;
+  }
+  $('folderPlaylistSearch').value = '';
+  $('bulkFolderPasteInput').value = '';
+  renderFolderModalContent();
+  $('folderModal').classList.add('open');
+}
+
+function renderFolderModalContent() {
+  const folders = getModeFolders();
+  const pillsWrap = $('folderPillsList');
+  pillsWrap.innerHTML = '';
+
+  if (!folders.length) {
+    pillsWrap.innerHTML = '<div class="subtext">No folders yet. Type a name above and click + Add.</div>';
+    $('folderAssignArea').classList.add('hidden');
+    return;
+  }
+
+  for (const f of folders) {
+    const isAct = f.id === state.activeFolderEditId;
+    const pill = document.createElement('div');
+    pill.className = `folder-pill ${isAct ? 'active' : ''}`;
+    pill.innerHTML = `
+      <span>📁 ${escapeHtml(f.name)} (${(f.playlistIds || []).length})</span>
+      <button type="button" class="folder-del" title="Delete folder">✕</button>
+    `;
+    pill.addEventListener('click', (e) => {
+      if (e.target.classList.contains('folder-del')) return;
+      state.activeFolderEditId = f.id;
+      renderFolderModalContent();
+    });
+    pill.querySelector('.folder-del').addEventListener('click', (e) => {
+      e.stopPropagation();
+      delete state.folders[f.id];
+      if (state.activeFolderEditId === f.id) {
+        const remaining = getModeFolders();
+        state.activeFolderEditId = remaining[0]?.id || null;
+      }
+      saveFolders();
+      renderFolderDropdowns();
+      renderLibrarySelectors();
+      renderFolderModalContent();
+      showToast(`Deleted folder "${f.name}"`);
+    });
+    pillsWrap.appendChild(pill);
+  }
+
+  const activeFolder = state.folders[state.activeFolderEditId];
+  if (!activeFolder) {
+    $('folderAssignArea').classList.add('hidden');
+    return;
+  }
+
+  $('folderAssignArea').classList.remove('hidden');
+  $('activeFolderLabel').textContent = activeFolder.name;
+  $('activeFolderCount').textContent = `${(activeFolder.playlistIds || []).length} assigned`;
+
+  const q = $('folderPlaylistSearch').value.trim().toLowerCase();
+  const allPlaylists = getActivePlaylists();
+  const assignList = $('folderAssignList');
+  assignList.innerHTML = '';
+
+  // Sort assigned playlists to top inside the folder editor so you can inspect them immediately
+  const filtered = allPlaylists
+    .filter(p => !q || p.name.toLowerCase().includes(q))
+    .sort((a, b) => {
+      const aIn = (activeFolder.playlistIds || []).includes(a.id);
+      const bIn = (activeFolder.playlistIds || []).includes(b.id);
+      return Number(bIn) - Number(aIn);
+    });
+
+  if (!filtered.length) {
+    assignList.innerHTML = `<div class="subtext" style="padding:8px;">${allPlaylists.length ? 'No matching playlists.' : 'Connect Live Spotify first to see your playlists here.'}</div>`;
+    return;
+  }
+
+  for (const p of filtered) {
+    const assigned = (activeFolder.playlistIds || []).includes(p.id);
+    const row = document.createElement('div');
+    row.className = `target-item ${assigned ? 'selected' : ''}`;
+    row.innerHTML = `
+      <div class="target-left">
+        <input type="checkbox" ${assigned ? 'checked' : ''} tabindex="-1" style="accent-color:var(--green);width:16px;height:16px;pointer-events:none;">
+        <span class="target-name">${escapeHtml(p.name)}</span>
+      </div>
+      <span class="target-count">${p.total.toLocaleString()}</span>
+    `;
+    row.addEventListener('click', () => {
+      activeFolder.playlistIds = activeFolder.playlistIds || [];
+      const idx = activeFolder.playlistIds.indexOf(p.id);
+      if (idx === -1) activeFolder.playlistIds.push(p.id);
+      else activeFolder.playlistIds.splice(idx, 1);
+      saveFolders();
+      renderFolderDropdowns();
+      renderLibrarySelectors();
+      renderFolderModalContent();
+    });
+    assignList.appendChild(row);
+  }
+}
+
+/* ---------- Library, Source/Dest Search, Sorting & Selected Popover ---------- */
 function getActivePlaylists() {
   return state.mode === 'live' ? state.livePlaylists : state.demoPlaylists;
+}
+
+function filterAndSortPlaylists(list, { folderId, query, sortMode, selectedSet }) {
+  let out = [...list];
+  if (folderId && folderId !== 'all' && state.folders[folderId]) {
+    const allowed = new Set(state.folders[folderId].playlistIds || []);
+    out = out.filter(p => allowed.has(p.id));
+  }
+  if (query) {
+    const q = query.toLowerCase();
+    out = out.filter(p => p.name.toLowerCase().includes(q));
+  }
+  if (sortMode === 'az') {
+    out.sort((a, b) => a.name.localeCompare(b.name));
+  } else if (sortMode === 'za') {
+    out.sort((a, b) => b.name.localeCompare(a.name));
+  } else if (sortMode === 'count') {
+    out.sort((a, b) => b.total - a.total);
+  } else if (sortMode === 'selected' && selectedSet) {
+    out.sort((a, b) => Number(selectedSet.has(b.id)) - Number(selectedSet.has(a.id)));
+  }
+  return out;
 }
 
 function resetStartingPosition() {
@@ -1980,63 +2514,67 @@ function resetStartingPosition() {
 
 function renderLibrarySelectors() {
   const allPlaylists = getActivePlaylists();
+
+  // 1. Source Playlists (Search + Folder + Sort)
   const srcSelect = $('sourcePlaylistSelect');
   const prevSrc = srcSelect.value;
-  const filterQuery = ($('sourcePlaylistSearch')?.value || '').trim().toLowerCase();
-  const sortMode = $('sourcePlaylistSort')?.value || 'default';
-
-  let filteredPlaylists = [...allPlaylists];
-  if (filterQuery) {
-    filteredPlaylists = filteredPlaylists.filter(p => p.name.toLowerCase().includes(filterQuery));
-  }
-  if (sortMode === 'az') {
-    filteredPlaylists.sort((a, b) => a.name.localeCompare(b.name));
-  } else if (sortMode === 'za') {
-    filteredPlaylists.sort((a, b) => b.name.localeCompare(a.name));
-  } else if (sortMode === 'count') {
-    filteredPlaylists.sort((a, b) => b.total - a.total);
-  }
+  const filteredSrc = filterAndSortPlaylists(allPlaylists, {
+    folderId: $('sourceFolderFilter')?.value || 'all',
+    query: ($('sourcePlaylistSearch')?.value || '').trim(),
+    sortMode: $('sourcePlaylistSort')?.value || 'default'
+  });
 
   srcSelect.innerHTML = '';
-  if (!filteredPlaylists.length) {
+  if (!filteredSrc.length) {
     const opt = document.createElement('option');
     opt.value = '';
-    opt.textContent = allPlaylists.length ? 'No matching playlists' : (state.mode === 'live' ? 'Connect Spotify to load playlists' : 'No playlists');
+    opt.textContent = allPlaylists.length ? 'No matching playlists in this filter' : (state.mode === 'live' ? 'Connect Spotify to load playlists' : 'No playlists');
     srcSelect.appendChild(opt);
   } else {
-    for (const p of filteredPlaylists) {
+    for (const p of filteredSrc) {
       const opt = document.createElement('option');
       opt.value = p.id;
       opt.textContent = `${p.name} (${p.total.toLocaleString()} tracks)`;
       srcSelect.appendChild(opt);
     }
-    if (filteredPlaylists.some(p => p.id === prevSrc)) {
+    if (filteredSrc.some(p => p.id === prevSrc)) {
       srcSelect.value = prevSrc;
     } else if (prevSrc !== srcSelect.value) {
       resetStartingPosition();
     }
   }
 
-  // Destination Playlists Grid
+  // 2. Destination Playlists (Search + Folder + Sort)
+  const filteredTargets = filterAndSortPlaylists(allPlaylists, {
+    folderId: $('targetFolderFilter')?.value || 'all',
+    query: ($('targetPlaylistSearch')?.value || '').trim(),
+    sortMode: $('targetPlaylistSort')?.value || 'selected',
+    selectedSet: state.selectedTargetIds
+  });
+
   const targetContainer = $('targetPlaylistsList');
   targetContainer.innerHTML = '';
-  for (const p of allPlaylists) {
-    const isSel = state.selectedTargetIds.has(p.id);
-    const div = document.createElement('div');
-    div.className = `target-item ${isSel ? 'selected' : ''}`;
-    div.innerHTML = `
-      <div class="target-left">
-        <input type="checkbox" ${isSel ? 'checked' : ''} tabindex="-1" style="accent-color:var(--green);width:16px;height:16px;pointer-events:none;">
-        <span class="target-name">${escapeHtml(p.name)}</span>
-      </div>
-      <span class="target-count">${p.total.toLocaleString()} tracks</span>
-    `;
-    div.addEventListener('click', () => {
-      if (state.selectedTargetIds.has(p.id)) state.selectedTargetIds.delete(p.id);
-      else state.selectedTargetIds.add(p.id);
-      renderLibrarySelectors();
-    });
-    targetContainer.appendChild(div);
+  if (!filteredTargets.length) {
+    targetContainer.innerHTML = `<div class="subtext" style="padding:10px;text-align:center;">${allPlaylists.length ? 'No matching destination playlists.' : 'No playlists loaded yet.'}</div>`;
+  } else {
+    for (const p of filteredTargets) {
+      const isSel = state.selectedTargetIds.has(p.id);
+      const div = document.createElement('div');
+      div.className = `target-item ${isSel ? 'selected' : ''}`;
+      div.innerHTML = `
+        <div class="target-left">
+          <input type="checkbox" ${isSel ? 'checked' : ''} tabindex="-1" style="accent-color:var(--green);width:16px;height:16px;pointer-events:none;">
+          <span class="target-name">${escapeHtml(p.name)}</span>
+        </div>
+        <span class="target-count">${p.total.toLocaleString()} tracks</span>
+      `;
+      div.addEventListener('click', () => {
+        if (state.selectedTargetIds.has(p.id)) state.selectedTargetIds.delete(p.id);
+        else state.selectedTargetIds.add(p.id);
+        renderLibrarySelectors();
+      });
+      targetContainer.appendChild(div);
+    }
   }
 
   updateSelectedTargetUI();
@@ -2150,7 +2688,6 @@ function renderPickerTrackRows() {
     return;
   }
 
-  // Cap visible DOM rows at 250 for instant search responsiveness on 3,500+ song playlists
   const visible = matches.slice(0, 250);
   for (const item of visible) {
     const { track, index } = item;
@@ -2684,6 +3221,7 @@ function switchMode(newMode) {
     initLiveSpotify();
   } else {
     state.selectedTargetIds = new Set(['demo_bball']);
+    renderFolderDropdowns();
     renderLibrarySelectors();
   }
 }
@@ -2705,6 +3243,7 @@ function initApp() {
   $('redirectUriText').textContent = getRedirectUri();
   loadLocalState();
   initSwipeGestures();
+  renderFolderDropdowns();
   renderLibrarySelectors();
 
   if (!localStorage.getItem('tunder_seen_tutorial')) {
@@ -2737,7 +3276,7 @@ function initApp() {
   });
   $('connectPlayerBtn').addEventListener('click', activateMobileAndTransferPlayer);
 
-  // Source type, playlist filter/sort & starting song controls
+  // Source & Destination search/folder/sort controls
   $('sourceTypeSelect').addEventListener('change', (e) => {
     const v = e.target.value;
     $('sourcePlaylistWrap').classList.toggle('hidden', v !== 'playlist');
@@ -2746,8 +3285,59 @@ function initApp() {
     resetStartingPosition();
   });
   $('sourcePlaylistSearch').addEventListener('input', renderLibrarySelectors);
+  $('sourceFolderFilter').addEventListener('change', renderLibrarySelectors);
   $('sourcePlaylistSort').addEventListener('change', renderLibrarySelectors);
   $('sourcePlaylistSelect').addEventListener('change', resetStartingPosition);
+
+  $('targetPlaylistSearch').addEventListener('input', renderLibrarySelectors);
+  $('targetFolderFilter').addEventListener('change', renderLibrarySelectors);
+  $('targetPlaylistSort').addEventListener('change', renderLibrarySelectors);
+
+  // Folder Modal events
+  $('folderModalBtn').addEventListener('click', openFolderModal);
+  $('openFoldersFromSrcBtn').addEventListener('click', openFolderModal);
+  $('closeFolderModalBtn').addEventListener('click', () => $('folderModal').classList.remove('open'));
+  $('folderPlaylistSearch').addEventListener('input', renderFolderModalContent);
+  $('createFolderBtn').addEventListener('click', () => {
+    const name = $('newFolderNameInput').value.trim();
+    if (!name) return;
+    const id = 'f_' + Date.now();
+    state.folders[id] = { id, mode: state.mode, name, playlistIds: [], hydrated: true };
+    state.activeFolderEditId = id;
+    $('newFolderNameInput').value = '';
+    saveFolders();
+    renderFolderDropdowns();
+    renderFolderModalContent();
+    showToast(`Created folder "${name}"`);
+  });
+
+  $('bulkFolderMatchBtn').addEventListener('click', () => {
+    const activeFolder = state.folders[state.activeFolderEditId];
+    if (!activeFolder) return;
+    const rawLines = $('bulkFolderPasteInput').value
+      .split('\n')
+      .map(s => s.trim().toLowerCase())
+      .filter(Boolean);
+    if (!rawLines.length) {
+      showToast('Paste at least one playlist name first.');
+      return;
+    }
+    const allPlaylists = getActivePlaylists();
+    activeFolder.playlistIds = activeFolder.playlistIds || [];
+    let matchedCount = 0;
+    for (const p of allPlaylists) {
+      if (rawLines.includes(p.name.toLowerCase()) && !activeFolder.playlistIds.includes(p.id)) {
+        activeFolder.playlistIds.push(p.id);
+        matchedCount++;
+      }
+    }
+    $('bulkFolderPasteInput').value = '';
+    saveFolders();
+    renderFolderDropdowns();
+    renderLibrarySelectors();
+    renderFolderModalContent();
+    showToast(`Matched & added ${matchedCount} playlist(s) to "${activeFolder.name}"`);
+  });
 
   document.querySelectorAll('.chip[data-genre]').forEach(c => {
     c.addEventListener('click', () => { $('genreInput').value = c.dataset.genre; });
@@ -2804,11 +3394,11 @@ function initApp() {
     } else {
       if (!state.user) return showToast('Connect Spotify first.');
       try {
-        const res = await spotifyFetch(`https://api.spotify.com/v1/users/${encodeURIComponent(state.user.id)}/playlists`, {
+        const res = await spotifyFetch('https://api.spotify.com/v1/me/playlists', {
           method: 'POST',
           body: JSON.stringify({ name, public: false, description: 'Created with Tunder' })
         });
-        if (!res.ok) throw new Error('Could not create playlist');
+        if (!res.ok) throw new Error(`Could not create playlist (${res.status})`);
         const created = await res.json();
         state.livePlaylists.unshift({ id: created.id, name: created.name, total: 0, url: created.external_urls?.spotify || 'https://open.spotify.com' });
         state.selectedTargetIds.add(created.id);
@@ -2902,10 +3492,11 @@ function initApp() {
     showToast('Cloud sync updated');
   });
   $('exportJsonBtn').addEventListener('click', () => {
-    const blob = new Blob([JSON.stringify(state.sessions, null, 2)], { type: 'application/json' });
+    const payload = { sessions: state.sessions, folders: state.folders };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'tunder_sessions_backup.json';
+    a.download = 'tunder_backup.json';
     a.click();
   });
   $('importJsonInput').addEventListener('change', (e) => {
@@ -2915,9 +3506,17 @@ function initApp() {
     reader.onload = () => {
       try {
         const imported = JSON.parse(reader.result);
-        state.sessions = { ...state.sessions, ...imported };
+        if (imported.sessions || imported.folders) {
+          if (imported.sessions) state.sessions = { ...state.sessions, ...imported.sessions };
+          if (imported.folders) state.folders = { ...state.folders, ...imported.folders };
+        } else {
+          state.sessions = { ...state.sessions, ...imported };
+        }
+        ensureSeedFolders();
+        hydrateSeedFoldersWithLivePlaylists();
         saveSessions();
-        renderSessionsList();
+        renderFolderDropdowns();
+        renderLibrarySelectors();
         showToast('Backup imported!');
       } catch (err) {
         showToast('Invalid JSON backup file');
@@ -2926,7 +3525,7 @@ function initApp() {
     reader.readAsText(file);
   });
 
-  // Global Capture-Phase Keyboard Handler (Prevents Player Bar / Volume Focus Hijack)
+  // Global Capture-Phase Keyboard Handler
   window.addEventListener('keydown', (e) => {
     const tag = document.activeElement?.tagName;
     if (tag === 'INPUT' && document.activeElement.type !== 'range') return;
