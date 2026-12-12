@@ -1,2760 +1,2471 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Tunder — Spotify Playlist Organizer</title>
-  <style>
-    :root {
-      --bg: #0b0f17;
-      --surface: #121826;
-      --card: #161e2e;
-      --card-hover: #1b2538;
-      --border: #243047;
-      --border-light: #334361;
-      --text: #f1f5f9;
-      --text-muted: #94a3b8;
-      --text-dim: #64748b;
-      --green: #1DB954;
-      --green-hover: #22c55e;
-      --red: #ff4458;
-      --amber: #f59e0b;
-      --sky: #38bdf8;
-      --radius-sm: 10px;
-      --radius-md: 16px;
-      --radius-lg: 22px;
-      --shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
-    html, body {
-      background-color: var(--bg);
-      color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
-      min-height: 100vh;
-      line-height: 1.45;
-      overscroll-behavior-y: contain;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    body {
-      display: flex;
-      flex-direction: column;
-    }
-
-    a {
-      color: inherit;
-      text-decoration: none;
-    }
-
-    button {
-      font-family: inherit;
-      cursor: pointer;
-      border: none;
-      background: none;
-      color: inherit;
-    }
-
-    button:disabled {
-      opacity: 0.4;
-      cursor: not-allowed;
-    }
-
-    input[type="text"] {
-      font-family: inherit;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      color: var(--text);
-      border-radius: var(--radius-sm);
-      padding: 10px 12px;
-      font-size: 13px;
-      outline: none;
-      width: 100%;
-    }
-
-    input[type="text"]:focus {
-      border-color: var(--green);
-    }
-
-    .hidden {
-      display: none !important;
-    }
-
-    /* ==================== HEADER ==================== */
-    header {
-      position: sticky;
-      top: 0;
-      z-index: 40;
-      background: rgba(11, 15, 23, 0.92);
-      backdrop-filter: blur(10px);
-      border-bottom: 1px solid var(--border);
-    }
-
-    .header-inner {
-      max-width: 1040px;
-      margin: 0 auto;
-      padding: 12px 16px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-
-    .brand-group {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .brand-btn {
-      display: flex;
-      align-items: center;
-      gap: 9px;
-      font-size: 20px;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-      color: #fff;
-    }
-
-    .brand-logo {
-      width: 34px;
-      height: 34px;
-      border-radius: 10px;
-      background: linear-gradient(135deg, #1DB954, #10b981);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: #06130a;
-      font-weight: 900;
-      font-size: 18px;
-      box-shadow: 0 4px 14px rgba(29, 185, 84, 0.35);
-    }
-
-    .sync-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--text-muted);
-    }
-
-    .sync-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--amber);
-    }
-
-    .sync-dot.synced {
-      background: var(--green);
-      box-shadow: 0 0 8px rgba(29, 185, 84, 0.6);
-    }
-
-    .header-actions {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    .segmented {
-      display: inline-flex;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 3px;
-      gap: 2px;
-    }
-
-    .segmented button {
-      padding: 6px 12px;
-      border-radius: 9px;
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--text-muted);
-      transition: all 0.15s ease;
-    }
-
-    .segmented button:hover {
-      color: #fff;
-    }
-
-    .segmented button.active {
-      background: var(--green);
-      color: #06130a;
-    }
-
-    .btn-outline {
-      padding: 7px 12px;
-      border-radius: 11px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--text);
-      transition: border-color 0.15s ease, background 0.15s ease;
-    }
-
-    .btn-outline:hover {
-      border-color: var(--border-light);
-      background: var(--card);
-    }
-
-    .btn-primary {
-      padding: 12px 20px;
-      border-radius: 14px;
-      background: var(--green);
-      color: #06130a;
-      font-size: 14px;
-      font-weight: 800;
-      transition: transform 0.12s ease, background 0.15s ease;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-    }
-
-    .btn-primary:hover:not(:disabled) {
-      background: var(--green-hover);
-      transform: translateY(-1px);
-    }
-
-    .btn-primary:active:not(:disabled) {
-      transform: scale(0.98);
-    }
-
-    /* ==================== LIVE SPOTIFY GUIDE ==================== */
-    .live-banner {
-      background: linear-gradient(180deg, rgba(29, 185, 84, 0.12), rgba(18, 24, 38, 0.9));
-      border-bottom: 1px solid rgba(29, 185, 84, 0.3);
-    }
-
-    .live-banner-inner {
-      max-width: 1040px;
-      margin: 0 auto;
-      padding: 14px 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .live-banner-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    .live-status-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 13px;
-    }
-
-    .live-guide-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      padding: 16px;
-    }
-
-    .guide-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 10px;
-      margin-top: 12px;
-    }
-
-    .guide-step {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
-      font-size: 12px;
-      color: var(--text-muted);
-    }
-
-    .guide-step.span-full {
-      grid-column: 1 / -1;
-    }
-
-    .guide-step-title {
-      color: var(--green);
-      font-weight: 800;
-      margin-bottom: 4px;
-    }
-
-    .inline-row {
-      display: flex;
-      gap: 8px;
-      margin-top: 8px;
-      flex-wrap: wrap;
-    }
-
-    .inline-row input {
-      flex: 1;
-      min-width: 180px;
-    }
-
-    /* ==================== MAIN CONTAINER ==================== */
-    main {
-      flex: 1;
-      width: 100%;
-      max-width: 1040px;
-      margin: 0 auto;
-      padding: 20px 16px 32px;
-    }
-
-    /* ==================== SAVED SESSIONS ==================== */
-    .section-label {
-      font-size: 11px;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--text-muted);
-      margin-bottom: 10px;
-    }
-
-    .sessions-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-      gap: 12px;
-      margin-bottom: 22px;
-    }
-
-    .session-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 10px;
-    }
-
-    .session-head {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .session-title {
-      font-size: 13px;
-      font-weight: 700;
-      color: #fff;
-      word-break: break-word;
-    }
-
-    .session-meta {
-      font-size: 12px;
-      color: var(--text-muted);
-      margin-top: 2px;
-    }
-
-    .badge {
-      padding: 3px 8px;
-      border-radius: 999px;
-      font-size: 10px;
-      font-weight: 800;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-
-    .badge-progress { background: rgba(56, 189, 248, 0.16); color: var(--sky); }
-    .badge-unsure { background: rgba(245, 158, 11, 0.18); color: var(--amber); }
-    .badge-finished { background: rgba(29, 185, 84, 0.18); color: var(--green); }
-
-    .session-actions {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .btn-sm {
-      padding: 7px 10px;
-      border-radius: 9px;
-      font-size: 11px;
-      font-weight: 700;
-      text-align: center;
-      transition: background 0.15s ease;
-    }
-
-    .btn-sm-grow { flex: 1; }
-    .btn-sm-green { background: var(--green); color: #06130a; }
-    .btn-sm-green:hover { background: var(--green-hover); }
-    .btn-sm-amber { background: var(--amber); color: #1a1002; }
-    .btn-sm-amber:hover { background: #fbbf24; }
-    .btn-sm-muted { background: #1e293b; color: var(--text-muted); cursor: default; }
-    .btn-sm-slate { background: #1e293b; color: var(--text); }
-    .btn-sm-slate:hover { background: #334155; }
-    .btn-sm-red { background: rgba(255, 68, 88, 0.15); color: var(--red); }
-    .btn-sm-red:hover { background: rgba(255, 68, 88, 0.28); }
-
-    /* ==================== SETUP GRID ==================== */
-    .setup-grid {
-      display: grid;
-      grid-template-columns: 1.25fr 1fr;
-      gap: 18px;
-    }
-
-    @media (max-width: 820px) {
-      .setup-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .panel {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
-      padding: 18px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    .panel-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    .step-kicker {
-      font-size: 11px;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--green);
-    }
-
-    .panel-title {
-      font-size: 18px;
-      font-weight: 800;
-      color: #fff;
-    }
-
-    .list-scroll {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      max-height: 310px;
-      overflow-y: auto;
-      padding-right: 2px;
-    }
-
-    .choice-item {
-      width: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 11px 13px;
-      border-radius: 12px;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      text-align: left;
-      transition: all 0.14s ease;
-    }
-
-    .choice-item:hover {
-      border-color: var(--border-light);
-      background: var(--card);
-    }
-
-    .choice-item.selected {
-      background: rgba(29, 185, 84, 0.14);
-      border-color: var(--green);
-    }
-
-    .choice-name {
-      font-size: 14px;
-      font-weight: 700;
-      color: #fff;
-    }
-
-    .choice-sub {
-      font-size: 11px;
-      color: var(--text-muted);
-    }
-
-    .radio-dot {
-      width: 18px;
-      height: 18px;
-      border-radius: 50%;
-      border: 2px solid var(--border-light);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-
-    .choice-item.selected .radio-dot {
-      border-color: var(--green);
-    }
-
-    .choice-item.selected .radio-dot::after {
-      content: "";
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--green);
-    }
-
-    .check-box {
-      width: 20px;
-      height: 20px;
-      border-radius: 6px;
-      border: 2px solid var(--border-light);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 12px;
-      font-weight: 900;
-      flex-shrink: 0;
-    }
-
-    .choice-item.selected .check-box {
-      background: var(--green);
-      border-color: var(--green);
-      color: #06130a;
-    }
-
-    .chips-wrap {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    .chip {
-      padding: 8px 14px;
-      border-radius: 999px;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--text-muted);
-      transition: all 0.14s ease;
-    }
-
-    .chip:hover {
-      border-color: var(--border-light);
-      color: #fff;
-    }
-
-    .chip.selected {
-      background: var(--green);
-      border-color: var(--green);
-      color: #06130a;
-    }
-
-    .order-box {
-      border-top: 1px solid var(--border);
-      padding-top: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .order-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .helper-note {
-      font-size: 11px;
-      color: var(--text-muted);
-    }
-
-    /* ==================== SWIPE TRIAGE VIEW ==================== */
-    .swipe-shell {
-      max-width: 440px;
-      margin: 0 auto;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    .triage-topbar {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .triage-top-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--text-muted);
-    }
-
-    .progress-track {
-      width: 100%;
-      height: 6px;
-      background: #1e293b;
-      border-radius: 999px;
-      overflow: hidden;
-    }
-
-    .progress-fill {
-      height: 100%;
-      background: var(--green);
-      width: 0%;
-      transition: width 0.25s ease;
-    }
-
-    .stats-row {
-      display: flex;
-      justify-content: space-between;
-      font-size: 11px;
-      font-weight: 700;
-    }
-
-    .card-stage {
-      position: relative;
-      width: 100%;
-      min-height: 430px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      touch-action: none;
-    }
-
-    .next-card-ghost {
-      position: absolute;
-      inset: 0;
-      transform: scale(0.95) translateY(10px);
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 26px;
-      opacity: 0.45;
-      pointer-events: none;
-    }
-
-    .swipe-card {
-      position: relative;
-      width: 100%;
-      background: var(--card);
-      border: 1px solid var(--border-light);
-      border-radius: 26px;
-      padding: 16px;
-      box-shadow: var(--shadow);
-      overflow: hidden;
-      cursor: grab;
-      user-select: none;
-      -webkit-user-select: none;
-      will-change: transform, opacity;
-    }
-
-    .swipe-card:active {
-      cursor: grabbing;
-    }
-
-    .swipe-card.animating {
-      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
-    }
-
-    .tint-overlay {
-      position: absolute;
-      inset: 0;
-      border-radius: 26px;
-      pointer-events: none;
-      opacity: 0;
-      z-index: 15;
-    }
-
-    .stamp {
-      position: absolute;
-      z-index: 20;
-      padding: 6px 14px;
-      border-radius: 12px;
-      font-size: 22px;
-      font-weight: 900;
-      letter-spacing: 0.1em;
-      pointer-events: none;
-      opacity: 0;
-    }
-
-    .stamp-add {
-      top: 26px;
-      left: 18px;
-      border: 4px solid var(--green);
-      color: var(--green);
-      transform: rotate(-12deg);
-    }
-
-    .stamp-skip {
-      top: 26px;
-      right: 18px;
-      border: 4px solid var(--red);
-      color: var(--red);
-      transform: rotate(12deg);
-    }
-
-    .stamp-unsure {
-      bottom: 110px;
-      left: 50%;
-      transform: translateX(-50%);
-      border: 4px solid var(--amber);
-      color: var(--amber);
-    }
-
-    .card-top-meta {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 12px;
-      position: relative;
-      z-index: 5;
-    }
-
-    .source-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: rgba(11, 15, 23, 0.8);
-      border: 1px solid var(--border);
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--text);
-      max-width: 68%;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .source-pill:hover {
-      border-color: var(--green);
-      color: var(--green);
-    }
-
-    .target-tag {
-      font-size: 11px;
-      color: var(--text-muted);
-      max-width: 30%;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .art-frame {
-      width: 100%;
-      aspect-ratio: 1 / 1;
-      max-height: 245px;
-      margin: 0 auto 14px;
-      border-radius: 18px;
-      overflow: hidden;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .art-frame svg {
-      width: 100%;
-      height: 100%;
-      display: block;
-    }
-
-    .art-frame img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      pointer-events: none;
-    }
-
-    .track-title {
-      font-size: 20px;
-      font-weight: 800;
-      color: #fff;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .track-sub {
-      font-size: 13px;
-      color: var(--text-muted);
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      margin-top: 2px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .track-sub a:hover {
-      color: var(--green);
-      text-decoration: underline;
-    }
-
-    .track-dates {
-      display: flex;
-      justify-content: space-between;
-      font-size: 11px;
-      color: var(--text-muted);
-      margin-top: 8px;
-      padding-top: 8px;
-      border-top: 1px solid rgba(255, 255, 255, 0.06);
-    }
-
-    .track-dates strong {
-      color: var(--text);
-    }
-
-    /* Action Buttons Below Card */
-    .decision-bar {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
-    }
-
-    .dec-btn {
-      padding: 10px 6px;
-      border-radius: 14px;
-      background: var(--surface);
-      border: 1.5px solid var(--border);
-      font-size: 11px;
-      font-weight: 800;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 2px;
-      transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
-    }
-
-    .dec-btn:active:not(:disabled) {
-      transform: scale(0.95);
-    }
-
-    .dec-btn-skip { border-color: rgba(255, 68, 88, 0.55); color: var(--red); }
-    .dec-btn-skip:hover { background: rgba(255, 68, 88, 0.15); }
-
-    .dec-btn-unsure { border-color: rgba(245, 158, 11, 0.55); color: var(--amber); }
-    .dec-btn-unsure:hover { background: rgba(245, 158, 11, 0.15); }
-
-    .dec-btn-add { border-color: rgba(29, 185, 84, 0.6); color: var(--green); }
-    .dec-btn-add:hover { background: rgba(29, 185, 84, 0.15); }
-
-    .dec-btn-undo { color: var(--text-muted); }
-    .dec-btn-undo:hover:not(:disabled) { color: #fff; border-color: var(--border-light); }
-
-    .dec-icon {
-      font-size: 17px;
-      line-height: 1.1;
-    }
-
-    /* ==================== PLAYER BAR ==================== */
-    .player-bar {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 12px 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .scrub-row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .time-label {
-      font-size: 11px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      color: var(--text-muted);
-      min-width: 34px;
-    }
-
-    .time-label.right { text-align: right; }
-
-    input[type="range"].scrubber {
-      -webkit-appearance: none;
-      appearance: none;
-      flex: 1;
-      height: 5px;
-      border-radius: 999px;
-      background: #2c384e;
-      outline: none;
-      cursor: pointer;
-    }
-
-    input[type="range"].scrubber::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 14px;
-      height: 14px;
-      border-radius: 50%;
-      background: #fff;
-      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
-    }
-
-    .player-controls-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-
-    .transport-group {
-      display: flex;
-      align-items: center;
-      gap: 18px;
-    }
-
-    .transport-btn {
-      font-size: 18px;
-      color: var(--text-muted);
-      padding: 4px 6px;
-      transition: color 0.15s ease;
-    }
-
-    .transport-btn:hover { color: #fff; }
-
-    .play-circle {
-      width: 42px;
-      height: 42px;
-      border-radius: 50%;
-      background: #fff;
-      color: #0b0f17;
-      font-size: 16px;
-      font-weight: 900;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: transform 0.12s ease;
-    }
-
-    .play-circle:hover { transform: scale(1.06); }
-
-    .volume-group {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      width: 105px;
-    }
-
-    /* ==================== COMPLETE SCREEN ==================== */
-    .complete-card {
-      max-width: 460px;
-      margin: 12px auto;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 26px;
-      padding: 26px 22px;
-      text-align: center;
-      display: flex;
-      flex-direction: column;
-      gap: 18px;
-    }
-
-    .complete-icon {
-      width: 56px;
-      height: 56px;
-      margin: 0 auto;
-      border-radius: 18px;
-      background: rgba(29, 185, 84, 0.18);
-      color: var(--green);
-      font-size: 28px;
-      font-weight: 900;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .summary-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-    }
-
-    .summary-box {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 12px 8px;
-    }
-
-    .summary-num {
-      font-size: 24px;
-      font-weight: 900;
-    }
-
-    .unsure-box {
-      background: rgba(245, 158, 11, 0.1);
-      border: 1px solid rgba(245, 158, 11, 0.35);
-      border-radius: 16px;
-      padding: 14px;
-      text-align: left;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .unsure-list {
-      list-style: none;
-      max-height: 130px;
-      overflow-y: auto;
-      background: rgba(11, 15, 23, 0.7);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 8px 10px;
-      font-size: 12px;
-      color: var(--text-muted);
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-
-    /* ==================== MODALS & TOAST ==================== */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      z-index: 60;
-      background: rgba(0, 0, 0, 0.74);
-      backdrop-filter: blur(4px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-    }
-
-    .modal-box {
-      background: var(--surface);
-      border: 1px solid var(--border-light);
-      border-radius: 24px;
-      max-width: 460px;
-      width: 100%;
-      padding: 22px;
-      box-shadow: var(--shadow);
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-
-    .modal-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    .tut-dots {
-      display: flex;
-      gap: 6px;
-    }
-
-    .tut-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--border-light);
-    }
-
-    .tut-dot.active {
-      background: var(--green);
-      width: 20px;
-      border-radius: 999px;
-    }
-
-    .toast {
-      position: fixed;
-      bottom: 20px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 80;
-      background: #0f172a;
-      border: 1px solid var(--border-light);
-      color: #fff;
-      padding: 10px 16px;
-      border-radius: 12px;
-      font-size: 12px;
-      font-weight: 700;
-      box-shadow: var(--shadow);
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.2s ease;
-    }
-
-    .toast.show {
-      opacity: 1;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Tunder — Spotify Playlist Organizer</title>
+<style>
+  :root {
+    --bg: #0b0e14;
+    --surface: #141923;
+    --surface-2: #1c2331;
+    --border: #283244;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --green: #1db954;
+    --green-dim: rgba(29, 185, 84, 0.18);
+    --red: #ff4d6d;
+    --red-dim: rgba(255, 77, 109, 0.18);
+    --amber: #f59e0b;
+    --amber-dim: rgba(245, 158, 11, 0.18);
+    --blue: #38bdf8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 14px;
+    overflow-x: hidden;
+  }
+  .app-shell {
+    width: 100%;
+    max-width: 520px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    flex: 1;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 800;
+    font-size: 1.15rem;
+    letter-spacing: -0.3px;
+  }
+  .brand-dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 10px var(--green);
+  }
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .mode-switch {
+    display: flex;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 2px;
+  }
+  .mode-btn {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 0.76rem;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+  .mode-btn.active {
+    background: var(--green);
+    color: #06130b;
+  }
+  .icon-pill {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 0.76rem;
+    font-weight: 600;
+    padding: 6px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .icon-pill:hover { border-color: var(--muted); }
+  .card-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .panel-title {
+    font-size: 0.95rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .subtext {
+    font-size: 0.82rem;
+    color: var(--muted);
+    line-height: 1.45;
+  }
+  label.field-label {
+    display: block;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  select, input[type="text"], input[type="password"] {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 10px 12px;
+    border-radius: 10px;
+    font-size: 0.9rem;
+    outline: none;
+  }
+  select:focus, input:focus { border-color: var(--green); }
+  .btn {
+    border: none;
+    border-radius: 12px;
+    padding: 11px 16px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.15s;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .btn-primary { background: var(--green); color: #05140a; }
+  .btn-primary:hover { filter: brightness(1.08); }
+  .btn-secondary {
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn-secondary:hover { border-color: var(--muted); }
+  .btn-danger {
+    background: var(--red-dim);
+    color: var(--red);
+    border: 1px solid rgba(255, 77, 109, 0.35);
+  }
+  .btn-sm { padding: 6px 10px; font-size: 0.78rem; border-radius: 8px; }
+  .row-gap { display: flex; gap: 8px; align-items: center; }
+  .toggle-group {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .toggle-opt {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 9px 10px;
+    border-radius: 10px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+  }
+  .toggle-opt.active {
+    border-color: var(--green);
+    background: var(--green-dim);
+    color: var(--text);
+  }
+  .target-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 190px;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+  .target-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 12px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .target-item.selected {
+    border-color: var(--green);
+    background: var(--green-dim);
+  }
+  .target-left {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+  }
+  .target-name {
+    font-size: 0.88rem;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .target-count {
+    font-size: 0.75rem;
+    color: var(--muted);
+    flex-shrink: 0;
+  }
+  .genre-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .chip {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 0.76rem;
+    padding: 5px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .chip:hover { color: var(--text); border-color: var(--green); }
+  .session-item {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 11px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .session-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .session-route {
+    font-size: 0.86rem;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+  .badge {
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .badge-progress { background: rgba(56, 189, 248, 0.16); color: var(--blue); }
+  .badge-unsure { background: var(--amber-dim); color: var(--amber); }
+  .badge-finished { background: var(--green-dim); color: var(--green); }
+  .status-pill-done {
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: var(--green-dim);
+    color: var(--green);
+    border: 1px solid rgba(29, 185, 84, 0.35);
+    display: inline-flex;
+    align-items: center;
+  }
+
+  /* Live Setup Box */
+  .setup-steps {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    font-size: 0.8rem;
+    color: var(--muted);
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    line-height: 1.4;
+  }
+  .setup-steps a { color: var(--green); text-decoration: none; font-weight: 600; }
+  .uri-box {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-family: monospace;
+    font-size: 0.76rem;
+    color: var(--text);
+    overflow: hidden;
+  }
+  .uri-box span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Triage Stage */
+  .triage-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .progress-track {
+    width: 100%;
+    height: 6px;
+    background: var(--surface-2);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--green);
+    width: 0%;
+    transition: width 0.2s ease;
+  }
+  .card-stage {
+    position: relative;
+    width: 100%;
+    min-height: 360px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    perspective: 1000px;
+  }
+  .swipe-card {
+    position: relative;
+    width: 100%;
+    background: linear-gradient(165deg, #192130 0%, #111620 100%);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 12px;
+    touch-action: none;
+    user-select: none;
+    cursor: grab;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+    transition: transform 0.22s ease, opacity 0.22s ease, background-color 0.15s ease, border-color 0.15s ease;
+  }
+  .swipe-card.dragging {
+    transition: none;
+    cursor: grabbing;
+  }
+  .tint-overlay {
+    position: absolute;
+    inset: 0;
+    border-radius: 22px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.1s;
+  }
+  .stamp {
+    position: absolute;
+    top: 22px;
+    padding: 6px 14px;
+    border-radius: 10px;
+    font-weight: 900;
+    font-size: 1.1rem;
+    letter-spacing: 0.08em;
+    border: 3px solid;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 5;
+  }
+  .stamp-add { left: 20px; color: var(--green); border-color: var(--green); transform: rotate(-12deg); background: rgba(11,14,20,0.75); }
+  .stamp-skip { right: 20px; color: var(--red); border-color: var(--red); transform: rotate(12deg); background: rgba(11,14,20,0.75); }
+  .stamp-unsure { left: 50%; transform: translateX(-50%); color: var(--amber); border-color: var(--amber); background: rgba(11,14,20,0.82); }
+
+  .source-pill {
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: var(--muted);
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--border);
+    padding: 4px 11px;
+    border-radius: 999px;
+    text-decoration: none;
+    max-width: 90%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .source-pill:hover { color: var(--text); border-color: var(--green); }
+  .cover-art {
+    width: 176px;
+    height: 176px;
+    border-radius: 16px;
+    object-fit: cover;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4);
+    pointer-events: none;
+  }
+  .track-meta {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .track-title {
+    font-size: 1.15rem;
+    font-weight: 800;
+    line-height: 1.25;
+    color: var(--text);
+  }
+  .meta-links {
+    font-size: 0.86rem;
+    color: var(--muted);
+    line-height: 1.35;
+  }
+  .meta-links a {
+    color: var(--text);
+    text-decoration: none;
+    font-weight: 600;
+  }
+  .meta-links a:hover { color: var(--green); text-decoration: underline; }
+  .meta-badges {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 4px;
+  }
+  .meta-tag {
+    font-size: 0.73rem;
+    color: var(--muted);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    padding: 3px 9px;
+    border-radius: 999px;
+  }
+
+  .decision-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 0.8fr 1fr;
+    gap: 8px;
+  }
+  .dec-btn {
+    border-radius: 14px;
+    padding: 12px 6px;
+    font-size: 0.84rem;
+    font-weight: 800;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    transition: 0.12s;
+  }
+  .dec-btn:active { transform: scale(0.96); }
+  .dec-skip { color: var(--red); border-color: rgba(255, 77, 109, 0.35); }
+  .dec-skip:hover { background: var(--red-dim); }
+  .dec-unsure { color: var(--amber); border-color: rgba(245, 158, 11, 0.35); }
+  .dec-unsure:hover { background: var(--amber-dim); }
+  .dec-undo { color: var(--muted); }
+  .dec-undo:hover { color: var(--text); border-color: var(--muted); }
+  .dec-add { color: var(--green); border-color: rgba(29, 185, 84, 0.4); }
+  .dec-add:hover { background: var(--green-dim); }
+
+  /* Player Bar (Strictly Bounded) */
+  .player-bar {
+    width: 100%;
+    max-width: 100%;
+    overflow: hidden;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 11px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .scrub-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+  }
+  .time-lbl {
+    font-size: 0.72rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+    flex-shrink: 0;
+    width: 34px;
+  }
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 5px;
+    background: var(--surface-2);
+    border-radius: 999px;
+    outline: none;
+    cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    background: var(--green);
+    cursor: pointer;
+  }
+  #seekSlider { flex: 1; min-width: 0; }
+  .controls-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+  }
+  .transport-btns {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .ctrl-btn {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    font-size: 0.92rem;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .ctrl-btn.play-main {
+    width: 42px;
+    height: 42px;
+    background: var(--green);
+    color: #05140a;
+    border: none;
+    font-weight: 800;
+  }
+  .vol-box {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 0 1 118px;
+    min-width: 0;
+    overflow: hidden;
+  }
+  #btnMute {
+    width: 30px;
+    height: 30px;
+    flex-shrink: 0;
+    font-size: 0.82rem;
+  }
+  #volumeSlider {
+    width: 100%;
+    min-width: 44px;
+    max-width: 78px;
+  }
+
+  /* Modals */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 8, 13, 0.82);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 50;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-card {
+    width: 100%;
+    max-width: 440px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .tut-dots {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+  }
+  .tut-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--border);
+  }
+  .tut-dot.active { background: var(--green); width: 20px; border-radius: 999px; }
+  .shortcut-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    font-size: 0.85rem;
+  }
+  .shortcut-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .kbd {
+    font-family: monospace;
+    font-size: 0.78rem;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    padding: 2px 7px;
+    border-radius: 6px;
+    color: var(--text);
+  }
+  .unsure-list {
+    max-height: 200px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .unsure-row {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-size: 0.82rem;
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .toast {
+    position: fixed;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: #1e293b;
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 9px 16px;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    transition: 0.2s;
+    z-index: 90;
+    max-width: 92vw;
+    text-align: center;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+  footer {
+    margin-top: 18px;
+    text-align: center;
+    font-size: 0.72rem;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+  .hidden { display: none !important; }
+</style>
 </head>
 <body>
-  <!-- ==================== HEADER ==================== -->
+<div class="app-shell">
   <header>
-    <div class="header-inner">
-      <div class="brand-group">
-        <button id="brand-home-btn" class="brand-btn" title="Back to Dashboard">
-          <span class="brand-logo">T</span>
-          <span>Tunder</span>
-        </button>
-        <span class="sync-pill" id="sync-pill">
-          <span class="sync-dot" id="sync-dot"></span>
-          <span id="sync-label">Local Ready</span>
-        </span>
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <span>Tunder</span>
+    </div>
+    <div class="header-actions">
+      <div class="mode-switch">
+        <button id="modeDemoBtn" class="mode-btn active" type="button">Demo Mode</button>
+        <button id="modeLiveBtn" class="mode-btn" type="button">Live Spotify</button>
       </div>
-
-      <div class="header-actions">
-        <div class="segmented" role="tablist" aria-label="App Mode">
-          <button id="mode-demo-btn" class="active">Demo Mode</button>
-          <button id="mode-live-btn">Live Spotify</button>
-        </div>
-        <button id="open-tutorial-btn" class="btn-outline">? Tutorial</button>
-      </div>
+      <button id="syncModalBtn" class="icon-pill" type="button">☁ Sync</button>
+      <button id="tutorialBtn" class="icon-pill" type="button">? Tutorial</button>
     </div>
   </header>
 
-  <!-- ==================== LIVE SPOTIFY 6-STEP SETUP GUIDE ==================== -->
-  <section id="live-banner" class="live-banner hidden">
-    <div class="live-banner-inner">
-      <div class="live-banner-top">
-        <div class="live-status-row">
-          <span style="color: var(--green); font-weight: 800;">Live Spotify:</span>
-          <span id="live-status-text" style="color: var(--text-muted);">Follow the 6-step guide below to connect your Spotify Premium account.</span>
+  <!-- Live Spotify Connection & Setup Panel -->
+  <section id="liveSetupCard" class="card-panel hidden">
+    <div class="panel-title">
+      <span>Spotify Premium Connection</span>
+      <span id="spotifyUserBadge" class="badge badge-progress hidden">Connected</span>
+    </div>
+
+    <div id="liveDisconnectedView" style="display:flex;flex-direction:column;gap:12px;">
+      <div class="setup-steps">
+        <strong style="color:var(--text);">6-Step Client ID Setup:</strong>
+        <div>1. Open the <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">Spotify Developer Dashboard</a> and log in with Spotify Premium.</div>
+        <div>2. Click <strong>Create app</strong>, name it <strong>Tunder</strong>, and check <strong>Web API</strong> + <strong>Web Playback SDK</strong>.</div>
+        <div>3. Copy your exact Redirect URI below, paste it into Spotify's Redirect URIs box, and click <strong>Add</strong> then <strong>Save</strong>:</div>
+        <div class="uri-box">
+          <span id="redirectUriText"></span>
+          <button id="copyUriBtn" class="btn btn-secondary btn-sm" type="button">Copy URI</button>
         </div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button id="activate-mobile-player-btn" class="btn-sm btn-sm-amber hidden">Connect Audio Player</button>
-          <button id="disconnect-spotify-btn" class="btn-sm btn-sm-red hidden">Disconnect</button>
-          <button id="toggle-guide-btn" class="btn-outline">Hide Setup Guide</button>
+        <div>4. Open your Tunder app <strong>Settings</strong> on Spotify and copy your <strong>Client ID</strong> (never share your Client Secret).</div>
+        <div>5. Paste your Client ID below and click <strong>Save &amp; Connect Spotify</strong>.</div>
+      </div>
+
+      <div>
+        <label class="field-label" for="clientIdInput">Spotify Client ID</label>
+        <input id="clientIdInput" type="text" placeholder="Paste your 32-character Client ID">
+      </div>
+      <button id="connectSpotifyBtn" class="btn btn-primary" type="button">Save &amp; Connect Spotify</button>
+    </div>
+
+    <div id="liveConnectedView" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
+      <div class="row-gap" style="justify-content:space-between;flex-wrap:wrap;">
+        <span class="subtext">Signed in as <strong id="spotifyUserName" style="color:var(--text);">Spotify User</strong></span>
+        <div class="row-gap">
+          <button id="refreshPlaylistsBtn" class="btn btn-secondary btn-sm" type="button">↻ Refresh Library</button>
+          <button id="disconnectSpotifyBtn" class="btn btn-danger btn-sm" type="button">Disconnect &amp; Wipe Data</button>
+        </div>
+      </div>
+      <div class="row-gap" style="justify-content:space-between;background:var(--bg);padding:9px 12px;border-radius:10px;border:1px solid var(--border);">
+        <span id="sdkStatusText" class="subtext">Web Player: Tap Connect to unlock full-track audio</span>
+        <button id="connectPlayerBtn" class="btn btn-primary btn-sm" type="button">Connect Player</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Setup View (Stage 1 & Stage 2) -->
+  <main id="setupView" style="display:flex;flex-direction:column;gap:14px;">
+    <section class="card-panel">
+      <div class="panel-title"><span>1. Choose Source</span></div>
+
+      <div>
+        <label class="field-label" for="sourceTypeSelect">Source Type</label>
+        <select id="sourceTypeSelect">
+          <option value="playlist">My Playlist (e.g. Ya Boiii Wit Dat Variety)</option>
+          <option value="liked">Liked Songs</option>
+          <option value="genre">Explore by Genre</option>
+        </select>
+      </div>
+
+      <div id="sourcePlaylistWrap">
+        <label class="field-label" for="sourcePlaylistSelect">Source Playlist</label>
+        <select id="sourcePlaylistSelect"></select>
+      </div>
+
+      <div id="sourceGenreWrap" class="hidden">
+        <label class="field-label" for="genreInput">Genre to Explore</label>
+        <input id="genreInput" type="text" placeholder="e.g. house, hip-hop, afrobeats, r&b" value="house">
+        <div class="genre-chips">
+          <button class="chip" type="button" data-genre="house">House</button>
+          <button class="chip" type="button" data-genre="hip-hop">Hip-Hop</button>
+          <button class="chip" type="button" data-genre="afrobeats">Afrobeats</button>
+          <button class="chip" type="button" data-genre="latin">Latin</button>
+          <button class="chip" type="button" data-genre="r&b">R&amp;B</button>
         </div>
       </div>
 
-      <div id="live-guide-card" class="live-guide-card">
-        <div style="font-size:14px; font-weight:800; color:#fff;">6-Step Spotify Developer Setup (OAuth 2.0 PKCE)</div>
-        <div class="helper-note" style="margin-top:2px;">No Client Secret or backend server needed. Works directly with your Spotify Premium account.</div>
+      <div>
+        <label class="field-label">Tunder Read Order (Does Not Reorder Spotify)</label>
+        <div class="toggle-group">
+          <button id="orderTopBtn" class="toggle-opt active" type="button">Top → Bottom (#1 First)</button>
+          <button id="orderBottomBtn" class="toggle-opt" type="button">Bottom → Top (Newest First)</button>
+        </div>
+      </div>
+    </section>
 
-        <div class="guide-grid">
-          <div class="guide-step">
-            <div class="guide-step-title">Step 1 — Open Dashboard</div>
-            Go to <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener" style="color:#fff; text-decoration:underline;">developer.spotify.com/dashboard</a> and log in with Spotify Premium.
+    <section class="card-panel">
+      <div class="panel-title">
+        <span>2. Choose Destination Playlist(s)</span>
+        <span id="selectedTargetCount" class="subtext">0 selected</span>
+      </div>
+      <p class="subtext">Swiping Right adds the track to all selected destination playlists at once.</p>
+
+      <div id="targetPlaylistsList" class="target-grid"></div>
+
+      <div class="row-gap">
+        <input id="newPlaylistName" type="text" placeholder="New playlist name (e.g. Basketball)">
+        <button id="createPlaylistBtn" class="btn btn-secondary btn-sm" type="button">+ Create</button>
+      </div>
+
+      <div id="setupError" class="subtext hidden" style="color:var(--red);font-weight:600;"></div>
+      <button id="startSessionBtn" class="btn btn-primary" type="button">Start Swiping →</button>
+    </section>
+
+    <!-- Saved Sessions (3-State Dashboard) -->
+    <section class="card-panel">
+      <div class="panel-title">
+        <span>Saved Sessions &amp; Unsure Piles</span>
+        <span id="syncIndicator" class="subtext">Local Saved</span>
+      </div>
+      <div id="sessionsList" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </section>
+  </main>
+
+  <!-- Triage View (Stage 3) -->
+  <section id="triageView" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+    <div class="triage-header">
+      <button id="backToSetupBtn" class="btn btn-secondary btn-sm" type="button">← Library</button>
+      <span id="progressCounterText" style="font-size:0.84rem;font-weight:700;">Song 1 of 10</span>
+      <span id="unsureCounterBadge" class="badge badge-unsure">0 Unsure</span>
+    </div>
+
+    <div class="progress-track">
+      <div id="progressBarFill" class="progress-fill"></div>
+    </div>
+
+    <div id="loadingBanner" class="card-panel hidden" style="text-align:center;">
+      <strong id="loadingStatusText">Loading tracks from Spotify...</strong>
+      <span class="subtext">Paginating your playlist safely so no tracks are missed.</span>
+    </div>
+
+    <div id="cardStage" class="card-stage">
+      <div id="swipeCard" class="swipe-card">
+        <div id="tintOverlay" class="tint-overlay"></div>
+        <div id="stampAdd" class="stamp stamp-add">ADD</div>
+        <div id="stampSkip" class="stamp stamp-skip">SKIP</div>
+        <div id="stampUnsure" class="stamp stamp-unsure">UNSURE</div>
+
+        <a id="cardSourceLink" class="source-pill" href="#" target="_blank" rel="noopener">Source: Playlist</a>
+        <img id="cardCoverImg" class="cover-art" src="" alt="Album Cover">
+
+        <div class="track-meta">
+          <div id="cardTrackTitle" class="track-title">Track Title</div>
+          <div class="meta-links">
+            <a id="cardArtistLink" href="#" target="_blank" rel="noopener">Artist</a>
+            <span> · </span>
+            <a id="cardAlbumLink" href="#" target="_blank" rel="noopener">Album</a>
           </div>
-          <div class="guide-step">
-            <div class="guide-step-title">Step 2 — Create App</div>
-            Click <strong style="color:#fff;">Create app</strong> to register your personal Tunder client.
+          <div class="meta-badges">
+            <span id="cardYearBadge" class="meta-tag">2026</span>
+            <span id="cardAddedBadge" class="meta-tag">Added Recently</span>
           </div>
-          <div class="guide-step">
-            <div class="guide-step-title">Step 3 — Name & Description</div>
-            Name it <strong style="color:#fff;">Tunder</strong> and enter a short description (e.g. "Playlist organizer").
-          </div>
-          <div class="guide-step span-full">
-            <div class="guide-step-title">Step 4 — Add Redirect URI</div>
-            Copy this exact URL and paste it into Spotify's <strong style="color:#fff;">Redirect URIs</strong> box (if exporting out of preview, add your hosted HTTPS URL too):
-            <div class="inline-row">
-              <input id="live-redirect-uri" type="text" readonly />
-              <button id="copy-uri-btn" class="btn-outline">Copy URI</button>
-            </div>
-          </div>
-          <div class="guide-step">
-            <div class="guide-step-title">Step 5 — Enable APIs & Save</div>
-            Check <strong style="color:#fff;">Web API</strong> and <strong style="color:#fff;">Web Playback SDK</strong>, accept terms, and click <strong style="color:#fff;">Save</strong>.
-          </div>
-          <div class="guide-step span-full" style="border-color: rgba(29, 185, 84, 0.45);">
-            <div class="guide-step-title">Step 6 — Paste Client ID & Connect</div>
-            Open your app's <strong style="color:#fff;">Settings</strong>, copy the 32-character <strong style="color:#fff;">Client ID</strong>, and paste it below:
-            <div class="inline-row">
-              <input id="live-client-id" type="text" placeholder="Paste your 32-character Spotify Client ID..." />
-              <button id="connect-spotify-btn" class="btn-primary" style="padding:10px 16px; font-size:12px;">Save &amp; Connect Spotify</button>
-            </div>
-          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="decision-row">
+      <button id="btnSkip" class="dec-btn dec-skip" type="button" tabindex="-1">← Skip</button>
+      <button id="btnUnsure" class="dec-btn dec-unsure" type="button" tabindex="-1">↑ Unsure</button>
+      <button id="btnUndo" class="dec-btn dec-undo" type="button" tabindex="-1">↶ Undo</button>
+      <button id="btnAdd" class="dec-btn dec-add" type="button" tabindex="-1">Add →</button>
+    </div>
+
+    <!-- Bottom Media Player Bar -->
+    <div id="playerBar" class="player-bar">
+      <div class="scrub-row">
+        <span id="currentTimeText" class="time-lbl">0:00</span>
+        <input id="seekSlider" type="range" min="0" max="1000" value="0" tabindex="-1" aria-label="Seek track">
+        <span id="totalTimeText" class="time-lbl" style="text-align:right;">0:30</span>
+      </div>
+      <div class="controls-row">
+        <div style="width:70px;font-size:0.72rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" id="playerEngineLabel">Preview</div>
+        <div class="transport-btns">
+          <button id="btnPrevTrack" class="ctrl-btn" type="button" tabindex="-1" title="Previous track (does not mark Unsure)">⏮</button>
+          <button id="btnPlayPause" class="ctrl-btn play-main" type="button" tabindex="-1" title="Play / Pause (Space)">▶</button>
+          <button id="btnNextTrack" class="ctrl-btn" type="button" tabindex="-1" title="Next track (does not mark Unsure)">⏭</button>
+        </div>
+        <div class="vol-box">
+          <button id="btnMute" class="ctrl-btn" type="button" tabindex="-1" title="Mute / Unmute">🔊</button>
+          <input id="volumeSlider" type="range" min="0" max="100" value="80" tabindex="-1" aria-label="Volume">
         </div>
       </div>
     </div>
   </section>
 
-  <!-- ==================== MAIN CONTENT ==================== -->
-  <main>
-    <!-- ========== HOME / SETUP VIEW ========== -->
-    <section id="setup-view">
-      <!-- 3-State Saved Sessions Dashboard -->
-      <div id="saved-sessions-section" class="hidden">
-        <div class="section-label">Saved Sessions</div>
-        <div id="saved-sessions-grid" class="sessions-grid"></div>
-      </div>
+  <!-- End of Pass View -->
+  <section id="completeView" class="card-panel hidden" style="text-align:center;">
+    <h2 id="completeHeading" style="font-size:1.25rem;">Pass Complete!</h2>
+    <p id="completeSubtext" class="subtext">You reached the end of this source queue.</p>
 
-      <div class="setup-grid">
-        <!-- Step 1: Choose Source -->
-        <div class="panel">
-          <div class="panel-header">
-            <div>
-              <div class="step-kicker">Step 1</div>
-              <div class="panel-title">Choose Source</div>
-            </div>
-            <div class="segmented">
-              <button id="tab-playlists-btn" class="active">My Playlists</button>
-              <button id="tab-genres-btn">Genre Explorer</button>
-            </div>
-          </div>
-
-          <div id="source-playlists-list" class="list-scroll"></div>
-
-          <div id="source-genres-panel" class="hidden" style="display:flex; flex-direction:column; gap:12px;">
-            <p class="helper-note">Pick a genre chip to explore tracks, or enter a custom Spotify genre tag:</p>
-            <div id="genre-chips" class="chips-wrap"></div>
-            <div class="inline-row">
-              <input id="custom-genre-input" type="text" placeholder="Custom genre (e.g. synthwave, reggaeton)" />
-              <button id="use-custom-genre-btn" class="btn-outline">Use Genre</button>
-            </div>
-          </div>
-
-          <!-- Read Order Toggle -->
-          <div class="order-box">
-            <div class="order-row">
-              <span style="font-size:12px; font-weight:700; color:#fff;">Read Order</span>
-              <div class="segmented">
-                <button id="order-top-btn" class="active">Top → Bottom (Song #1 first)</button>
-                <button id="order-bottom-btn">Bottom → Top (Newest first)</button>
-              </div>
-            </div>
-            <div class="helper-note">Only changes Tunder's sorting order — never modifies your Spotify playlist.</div>
-          </div>
-        </div>
-
-        <!-- Step 2: Destination Playlists -->
-        <div class="panel">
-          <div>
-            <div class="step-kicker">Step 2</div>
-            <div class="panel-title">Destination Playlists</div>
-            <div class="helper-note">Select one or more. Swiping right adds the song to all selected playlists at once.</div>
-          </div>
-
-          <div id="target-playlists-list" class="list-scroll"></div>
-
-          <div class="inline-row">
-            <input id="new-playlist-input" type="text" placeholder="+ New Playlist name..." />
-            <button id="create-playlist-btn" class="btn-outline">+ Create</button>
-          </div>
-
-          <button id="start-swiping-btn" class="btn-primary" style="width:100%; margin-top:auto;">
-            Start Swiping →
-          </button>
-        </div>
-      </div>
-    </section>
-
-    <!-- ========== SWIPE TRIAGE VIEW ========== -->
-    <section id="swipe-view" class="swipe-shell hidden">
-      <div class="triage-topbar">
-        <div class="triage-top-row">
-          <button id="back-to-setup-btn" style="color:var(--text-muted); font-weight:700;">← Back to Setup</button>
-          <span id="unsure-round-pill" class="badge badge-unsure hidden">Unsure Round</span>
-          <span id="song-counter">Song 1 of 8</span>
-        </div>
-        <div class="progress-track">
-          <div id="progress-fill" class="progress-fill"></div>
-        </div>
-        <div class="stats-row">
-          <span style="color:var(--red);">Skipped: <span id="stat-skipped">0</span></span>
-          <span style="color:var(--amber);">Unsure: <span id="stat-unsure">0</span></span>
-          <span style="color:var(--green);">Added: <span id="stat-added">0</span></span>
-        </div>
-      </div>
-
-      <!-- Draggable Card Stage -->
-      <div class="card-stage">
-        <div id="next-card-ghost" class="next-card-ghost"></div>
-
-        <div id="active-card" class="swipe-card">
-          <div id="tint-overlay" class="tint-overlay"></div>
-          <div id="stamp-add" class="stamp stamp-add">ADD</div>
-          <div id="stamp-skip" class="stamp stamp-skip">SKIP</div>
-          <div id="stamp-unsure" class="stamp stamp-unsure">UNSURE</div>
-
-          <div class="card-top-meta">
-            <a id="card-source-link" class="source-pill" href="#" target="_blank" rel="noopener">
-              <span style="width:6px; height:6px; border-radius:50%; background:var(--green); flex-shrink:0;"></span>
-              <span id="card-source-name">Ya Boiii Wit Dat Variety</span>
-            </a>
-            <span id="card-target-tag" class="target-tag">→ Basketball</span>
-          </div>
-
-          <div id="card-art-frame" class="art-frame"></div>
-
-          <div class="track-title" id="card-title">Track Title</div>
-          <div class="track-sub">
-            <a id="card-artist-link" href="#" target="_blank" rel="noopener">Artist</a>
-            <span>·</span>
-            <a id="card-album-link" href="#" target="_blank" rel="noopener">Album</a>
-          </div>
-          <div class="track-dates">
-            <span>Released <strong id="card-year">2025</strong></span>
-            <span>Added <strong id="card-added">2025-11-02</strong></span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Action Buttons -->
-      <div class="decision-bar">
-        <button id="btn-skip" class="dec-btn dec-btn-skip">
-          <span class="dec-icon">✕</span>
-          <span>Skip (←)</span>
-        </button>
-        <button id="btn-unsure" class="dec-btn dec-btn-unsure">
-          <span class="dec-icon">?</span>
-          <span>Unsure (↑)</span>
-        </button>
-        <button id="btn-add" class="dec-btn dec-btn-add">
-          <span class="dec-icon">♥</span>
-          <span>Add (→)</span>
-        </button>
-        <button id="btn-undo" class="dec-btn dec-btn-undo" disabled>
-          <span class="dec-icon">↶</span>
-          <span>Undo (Ctrl+Z)</span>
-        </button>
-      </div>
-
-      <!-- Bottom Spotify-Style Player Bar -->
-      <div class="player-bar">
-        <div class="scrub-row">
-          <span id="time-current" class="time-label right">0:00</span>
-          <input id="player-scrubber" class="scrubber" type="range" min="0" max="1000" value="0" aria-label="Seek track" />
-          <span id="time-total" class="time-label">3:00</span>
-        </div>
-        <div class="player-controls-row">
-          <div style="width:105px;"></div>
-          <div class="transport-group">
-            <button id="player-prev-btn" class="transport-btn" title="Previous Track (peeks back)">⏮</button>
-            <button id="player-play-btn" class="play-circle" title="Play / Pause (Space)">⏸</button>
-            <button id="player-next-btn" class="transport-btn" title="Next Track (peeks ahead without marking Unsure)">⏭</button>
-          </div>
-          <div class="volume-group">
-            <button id="player-mute-btn" class="transport-btn" style="font-size:15px;" title="Mute / Unmute">🔊</button>
-            <input id="player-volume" class="scrubber" type="range" min="0" max="100" value="80" aria-label="Volume" />
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ========== END-OF-PASS VIEW ========== -->
-    <section id="complete-view" class="complete-card hidden">
-      <div class="complete-icon">✓</div>
-      <div>
-        <h2 id="complete-title" style="font-size:24px; font-weight:900;">✓ All Done!</h2>
-        <p id="complete-subtitle" class="helper-note" style="font-size:13px; margin-top:4px;">You reached the end of the queue.</p>
-      </div>
-
-      <div class="summary-grid">
-        <div class="summary-box">
-          <div id="end-added" class="summary-num" style="color:var(--green);">0</div>
-          <div class="helper-note">Added</div>
-        </div>
-        <div class="summary-box">
-          <div id="end-skipped" class="summary-num" style="color:var(--red);">0</div>
-          <div class="helper-note">Skipped</div>
-        </div>
-        <div class="summary-box">
-          <div id="end-unsure" class="summary-num" style="color:var(--amber);">0</div>
-          <div class="helper-note">Unsure</div>
-        </div>
-      </div>
-
-      <div id="unsure-prompt-box" class="unsure-box hidden">
-        <div id="unsure-prompt-heading" style="font-size:13px; font-weight:800; color:#fde68a; text-align:center;">
-          Sort through these Unsure songs now?
-        </div>
-        <ul id="unsure-summary-list" class="unsure-list"></ul>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button id="sort-unsure-now-btn" class="btn-sm btn-sm-amber btn-sm-grow">Sort Unsure Now</button>
-          <button id="save-unsure-later-btn" class="btn-sm btn-sm-slate btn-sm-grow">Save for Later</button>
-        </div>
-        <button id="export-unsure-btn" class="btn-sm btn-outline" style="width:100%;">Export Unsure as Playlist</button>
-      </div>
-
-      <button id="back-dashboard-btn" class="btn-primary" style="width:100%;">Back to Dashboard</button>
-    </section>
-  </main>
-
-  <!-- ==================== 3-SLIDE INTERACTIVE TUTORIAL MODAL ==================== -->
-  <div id="tutorial-modal" class="modal-backdrop hidden">
-    <div class="modal-box">
-      <div class="modal-header">
-        <span id="tut-step-label" class="step-kicker">Slide 1 of 3</span>
-        <button id="tut-skip-btn" style="font-size:12px; font-weight:700; color:var(--text-muted);">Skip</button>
-      </div>
-      <div id="tut-body" style="min-height:150px;"></div>
-      <div style="display:flex; align-items:center; justify-content:space-between; padding-top:6px;">
-        <div id="tut-dots" class="tut-dots"></div>
-        <div style="display:flex; gap:8px;">
-          <button id="tut-back-btn" class="btn-outline">Back</button>
-          <button id="tut-next-btn" class="btn-primary" style="padding:8px 16px; font-size:12px;">Next</button>
-        </div>
+    <div id="unsureSection" class="hidden" style="display:flex;flex-direction:column;gap:10px;text-align:left;">
+      <strong style="font-size:0.88rem;color:var(--amber);">Unsure Pile (<span id="completeUnsureCount">0</span> songs):</strong>
+      <div id="unsureTrackList" class="unsure-list"></div>
+      <div class="toggle-group">
+        <button id="reviewUnsureBtn" class="btn btn-primary" type="button">Yes, Sort Unsure</button>
+        <button id="saveUnsureLaterBtn" class="btn btn-secondary" type="button">No, Save for Later</button>
       </div>
     </div>
-  </div>
 
-  <!-- ==================== DUPLICATE WARNING MODAL ==================== -->
-  <div id="duplicate-modal" class="modal-backdrop hidden">
-    <div class="modal-box" style="max-width:380px;">
-      <div style="display:flex; align-items:center; gap:12px;">
-        <div style="width:42px; height:42px; border-radius:12px; background:rgba(245,158,11,0.2); color:var(--amber); display:flex; align-items:center; justify-content:center; font-size:20px; font-weight:900;">!</div>
-        <div>
-          <div style="font-size:16px; font-weight:800;">Duplicate Track</div>
-          <div id="duplicate-msg" class="helper-note" style="font-size:12px;">Already in Basketball</div>
-        </div>
-      </div>
-      <div style="display:flex; gap:8px;">
-        <button id="dup-skip-btn" class="btn-sm btn-sm-slate btn-sm-grow" style="padding:10px;">Skip Duplicate</button>
-        <button id="dup-add-btn" class="btn-sm btn-sm-green btn-sm-grow" style="padding:10px;">Add Anyway</button>
+    <button id="finishToMenuBtn" class="btn btn-primary" type="button">Back to Playlists</button>
+  </section>
+
+  <footer>
+    Tunder is an independent personal project and is not affiliated with, endorsed by, or sponsored by Spotify.
+  </footer>
+</div>
+
+<!-- 3-Slide Interactive Tutorial Modal -->
+<div id="tutorialModal" class="modal-backdrop">
+  <div class="modal-card">
+    <div class="panel-title">
+      <span>Welcome to Tunder</span>
+      <button id="tutCloseBtn" class="icon-pill" type="button">✕</button>
+    </div>
+
+    <div id="tutSlide0">
+      <h3 style="font-size:1rem;margin-bottom:6px;">1. Pick Source, Read Order &amp; Targets</h3>
+      <p class="subtext">Choose a source playlist (like <em>Ya Boiii Wit Dat Variety</em> or <em>My Shazam Tracks</em>), Liked Songs, or a Genre. Toggle Top → Bottom or Bottom → Top without altering your Spotify order, and check one or more target playlists.</p>
+    </div>
+
+    <div id="tutSlide1" class="hidden">
+      <h3 style="font-size:1rem;margin-bottom:8px;">2. Swipe or Use Keyboard Shortcuts</h3>
+      <div class="shortcut-list">
+        <div class="shortcut-row"><span><strong>Swipe Right</strong> — Add to target(s)</span><span class="kbd">(Right Arrow →)</span></div>
+        <div class="shortcut-row"><span><strong>Swipe Left</strong> — Skip (never deletes)</span><span class="kbd">(Left Arrow ←)</span></div>
+        <div class="shortcut-row"><span><strong>Swipe Up</strong> — Send to Unsure pile</span><span class="kbd">(Up Arrow ↑)</span></div>
+        <div class="shortcut-row"><span><strong>Play / Pause</strong></span><span class="kbd">(Spacebar)</span></div>
+        <div class="shortcut-row"><span><strong>Universal Undo</strong></span><span class="kbd">(Ctrl+Z / Cmd+Z)</span></div>
       </div>
     </div>
+
+    <div id="tutSlide2" class="hidden">
+      <h3 style="font-size:1rem;margin-bottom:6px;">3. Unsure Loops &amp; Cross-Device Sync</h3>
+      <p class="subtext">Every <em>Source → Target</em> pair saves its own progress and Unsure pile. At the end of a pass, sort your Unsure songs right away or save them for later—and link optional Cloud Sync to pick up right where you left off between phone and laptop.</p>
+    </div>
+
+    <div class="tut-dots" id="tutDots">
+      <span class="tut-dot active"></span>
+      <span class="tut-dot"></span>
+      <span class="tut-dot"></span>
+    </div>
+
+    <div class="row-gap" style="justify-content:space-between;">
+      <button id="tutPrevBtn" class="btn btn-secondary btn-sm" type="button">← Back</button>
+      <button id="tutNextBtn" class="btn btn-primary btn-sm" type="button">Next →</button>
+    </div>
   </div>
+</div>
 
-  <!-- ==================== TOAST ==================== -->
-  <div id="toast" class="toast"></div>
+<!-- Duplicate Track Warning Modal -->
+<div id="dupModal" class="modal-backdrop">
+  <div class="modal-card">
+    <h3 style="font-size:1.05rem;color:var(--amber);">Already in Destination Playlist</h3>
+    <p class="subtext"><strong id="dupSongName" style="color:var(--text);">This song</strong> is already in <strong id="dupPlaylistNames" style="color:var(--text);">your playlist</strong>. Do you want to skip it or add a duplicate anyway?</p>
+    <div class="toggle-group">
+      <button id="dupSkipBtn" class="btn btn-secondary" type="button">Skip Track</button>
+      <button id="dupAddAnywayBtn" class="btn btn-primary" type="button">Add Anyway</button>
+    </div>
+  </div>
+</div>
 
-  <!-- ==================== APPLICATION SCRIPT ==================== -->
-  <script>
-    (function () {
-      'use strict';
+<!-- Cross-Device Cloud Sync Modal -->
+<div id="syncModal" class="modal-backdrop">
+  <div class="modal-card">
+    <div class="panel-title">
+      <span>Phone ↔ Laptop Cloud Sync</span>
+      <button id="syncCloseBtn" class="icon-pill" type="button">✕</button>
+    </div>
+    <p class="subtext">Connect a free Supabase project (table <code>tunder_sessions</code> with columns <code>user_id text primary key, payload jsonb</code>) to sync only lightweight session progress across devices.</p>
+    <div>
+      <label class="field-label" for="sbUrlInput">Supabase Project URL</label>
+      <input id="sbUrlInput" type="text" placeholder="https://xyzcompany.supabase.co">
+    </div>
+    <div>
+      <label class="field-label" for="sbKeyInput">Supabase Anon Public Key</label>
+      <input id="sbKeyInput" type="password" placeholder="eyJhbGciOi...">
+    </div>
+    <div class="row-gap" style="justify-content:space-between;">
+      <button id="sbSaveBtn" class="btn btn-primary btn-sm" type="button">Save &amp; Sync Now</button>
+      <span id="sbStatus" class="subtext">Not configured</span>
+    </div>
+    <hr style="border:none;border-top:1px solid var(--border);">
+    <div class="row-gap" style="justify-content:space-between;">
+      <button id="exportJsonBtn" class="btn btn-secondary btn-sm" type="button">Export Session Backup</button>
+      <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
+        Import Backup
+        <input id="importJsonInput" type="file" accept=".json" class="hidden">
+      </label>
+    </div>
+  </div>
+</div>
 
-      // =======================================================================
-      // 1. SAFE HELPERS (NEVER CRASH IN IFRAME)
-      // =======================================================================
-      const $ = (id) => document.getElementById(id);
+<div id="toast" class="toast"></div>
 
-      function showToast(msg) {
-        const el = $('toast');
-        if (!el) return;
-        el.textContent = msg;
-        el.classList.add('show');
-        clearTimeout(el._t);
-        el._t = setTimeout(() => el.classList.remove('show'), 2500);
+<script>
+'use strict';
+
+const DEFAULT_CLIENT_ID = 'c0fb6ebf89914914b29ef805ac0c5989';
+const SCOPES = [
+  'playlist-read-private',
+  'playlist-read-collaborative',
+  'playlist-modify-private',
+  'playlist-modify-public',
+  'user-library-read',
+  'streaming',
+  'user-read-email',
+  'user-read-private',
+  'user-read-playback-state',
+  'user-modify-playback-state'
+].join(' ');
+
+function makeArt(bg1, bg2, label) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${bg1}"/><stop offset="100%" stop-color="${bg2}"/></linearGradient></defs><rect width="300" height="300" fill="url(#g)"/><text x="50%" y="52%" dominant-baseline="middle" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-weight="800" font-size="26">${label}</text></svg>`;
+  return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+}
+
+const DEMO_TRACKS = [
+  { id: 'd1', uri: 'spotify:track:demo1', title: 'Where You Are', artist: 'John Summit, Hayla', album: 'Comfort in Chaos', year: '2024', added: '2026-09-14', durationMs: 28000, freq: 261.63, art: makeArt('#0ea5e9', '#1e1b4b', 'SUMMIT'), url: 'https://open.spotify.com', artistUrl: 'https://open.spotify.com', albumUrl: 'https://open.spotify.com', genre: 'house' },
+  { id: 'd2', uri: 'spotify:track:demo2', title: 'Lucid Dreams', artist: 'Juice WRLD', album: 'Goodbye & Good Riddance', year: '2018', added: '2026-08-02', durationMs: 26000, freq: 293.66, art: makeArt('#7c3aed', '#0f172a', '999'), url: 'https://open.spotify.com', artistUrl: 'https://open.spotify.com', albumUrl: 'https://open.spotify.com', genre: 'hip-hop' },
+  { id: 'd3', uri: 'spotify:track:demo3', title: 'Una Velita', artist: 'Omar Courtz', album: 'Primera Musa', year: '2024', added: '2026-11-19', durationMs: 25000, freq: 329.63, art: makeArt('#ec4899', '#1f2937', 'MUSA'), url: 'https://open.spotify.com', artistUrl: 'https://open.spotify.com', albumUrl: 'https://open.spotify.com', genre: 'latin' },
+  { id: 'd4', uri: 'spotify:track:demo4', title: 'Essence', artist: 'Wizkid, Tems', album: 'Made in Lagos', year: '2020', added: '2026-07-21', durationMs: 27000, freq: 349.23, art: makeArt('#f59e0b', '#14532d', 'LAGOS'), url: 'https://open.spotify.com', artistUrl: 'https://open.spotify.com', albumUrl: 'https://open.spotify.com', genre: 'afrobeats' },
+  { id: 'd5', uri: 'spotify:track:demo5', title: 'Shiver', artist: 'John Summit, HAYLA', album: 'Shiver (Single)', year: '2024', added: '2026-10-05', durationMs: 24000, freq: 392.00, art: makeArt('#0284c7', '#090d16', 'SHIVER'), url: 'https://open.spotify.com', artistUrl: 'https://open.spotify.com', albumUrl: 'https://open.spotify.com', genre: 'house' },
+  { id: 'd6', uri: 'spotify:track:demo6', title: 'Snooze', artist: 'SZA', album: 'SOS', year: '2022', added: '2026-06-11', durationMs: 29000, freq: 440.00, art: makeArt('#1d4ed8', '#020617', 'SOS'), url: 'https://open.spotify.com', artistUrl: 'https://open.spotify.com', albumUrl: 'https://open.spotify.com', genre: 'r&b' }
+];
+
+const DEMO_SHAZAM = [
+  { id: 's1', uri: 'spotify:track:shazam1', title: 'Go Back', artist: 'John Summit, Sub Focus', album: 'Comfort in Chaos', year: '2024', added: '2026-12-10', durationMs: 25000, freq: 311.13, art: makeArt('#10b981', '#064e3b', 'SHAZAM 1'), url: 'https://open.spotify.com', artistUrl: 'https://open.spotify.com', albumUrl: 'https://open.spotify.com', genre: 'house' },
+  { id: 's2', uri: 'spotify:track:shazam2', title: 'Armed & Dangerous', artist: 'Juice WRLD', album: 'Armed & Dangerous', year: '2018', added: '2026-12-09', durationMs: 24000, freq: 369.99, art: makeArt('#ef4444', '#450a0a', 'SHAZAM 2'), url: 'https://open.spotify.com', artistUrl: 'https://open.spotify.com', albumUrl: 'https://open.spotify.com', genre: 'hip-hop' }
+];
+
+const state = {
+  mode: 'demo',
+  clientId: '',
+  token: null,
+  user: null,
+  sdkPlayer: null,
+  deviceId: null,
+  sdkReady: false,
+
+  demoPlaylists: [
+    { id: 'demo_mega', name: 'Ya Boiii Wit Dat Variety', total: 6, url: 'https://open.spotify.com', tracks: [...DEMO_TRACKS] },
+    { id: 'demo_shazam', name: 'My Shazam Tracks', total: 2, url: 'https://open.spotify.com', tracks: [...DEMO_SHAZAM] },
+    { id: 'demo_bball', name: 'Basketball', total: 1, url: 'https://open.spotify.com', tracks: [DEMO_TRACKS[1]] },
+    { id: 'demo_gym', name: 'Gym Rotation', total: 0, url: 'https://open.spotify.com', tracks: [] },
+    { id: 'demo_pregame', name: 'Pre-Game Mix', total: 0, url: 'https://open.spotify.com', tracks: [] }
+  ],
+  livePlaylists: [],
+  selectedTargetIds: new Set(['demo_bball']),
+  readOrder: 'top',
+
+  sessions: {},
+  activeSessionKey: null,
+  queue: [],
+  currentIndex: 0,
+  unsureTracks: [],
+  history: [],
+  targetTrackUris: new Set(),
+  sourceMeta: { name: '', url: '' },
+  reviewingUnsureOnly: false,
+
+  isPlaying: false,
+  positionMs: 0,
+  durationMs: 30000,
+  volume: 0.8,
+  muted: false,
+  audioCtx: null,
+  oscNode: null,
+  gainNode: null,
+  ticker: null,
+
+  tutSlide: 0,
+  pendingDupTrack: null
+};
+
+const $ = (id) => document.getElementById(id);
+
+function showToast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+function formatTime(ms) {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  const m = Math.floor(s / 60);
+  const rem = s % 60;
+  return `${m}:${rem < 10 ? '0' : ''}${rem}`;
+}
+
+function getRedirectUri() {
+  return window.location.origin + window.location.pathname;
+}
+
+/* ---------- Storage & Cloud Sync ---------- */
+function loadLocalState() {
+  try {
+    state.clientId = localStorage.getItem('tunder_client_id') || DEFAULT_CLIENT_ID;
+    $('clientIdInput').value = state.clientId;
+    const savedSessions = localStorage.getItem('tunder_sessions_v2');
+    if (savedSessions) state.sessions = JSON.parse(savedSessions);
+    const sbUrl = localStorage.getItem('tunder_sb_url') || '';
+    const sbKey = localStorage.getItem('tunder_sb_key') || '';
+    $('sbUrlInput').value = sbUrl;
+    $('sbKeyInput').value = sbKey;
+    if (sbUrl && sbKey) $('sbStatus').textContent = 'Configured';
+  } catch (e) {}
+}
+
+function saveSessions() {
+  try {
+    localStorage.setItem('tunder_sessions_v2', JSON.stringify(state.sessions));
+  } catch (e) {}
+  pushCloudSync();
+}
+
+async function pushCloudSync() {
+  const sbUrl = $('sbUrlInput').value.trim();
+  const sbKey = $('sbKeyInput').value.trim();
+  if (!sbUrl || !sbKey) return;
+  const uid = state.user?.id || 'demo_local_user';
+  try {
+    $('syncIndicator').textContent = 'Syncing...';
+    const res = await fetch(`${sbUrl}/rest/v1/tunder_sessions`, {
+      method: 'POST',
+      headers: {
+        'apikey': sbKey,
+        'Authorization': `Bearer ${sbKey}`,
+        'Content-Type': 'application/json',
+        'Prefer': 'resolution=merge-duplicates'
+      },
+      body: JSON.stringify({ user_id: uid, payload: state.sessions })
+    });
+    $('syncIndicator').textContent = res.ok ? '☁ Synced' : 'Sync Error';
+  } catch (e) {
+    $('syncIndicator').textContent = 'Offline';
+  }
+}
+
+async function pullCloudSync() {
+  const sbUrl = $('sbUrlInput').value.trim();
+  const sbKey = $('sbKeyInput').value.trim();
+  if (!sbUrl || !sbKey) return;
+  const uid = state.user?.id || 'demo_local_user';
+  try {
+    const res = await fetch(`${sbUrl}/rest/v1/tunder_sessions?user_id=eq.${encodeURIComponent(uid)}&select=payload`, {
+      headers: { 'apikey': sbKey, 'Authorization': `Bearer ${sbKey}` }
+    });
+    if (res.ok) {
+      const rows = await res.json();
+      if (rows.length && rows[0].payload) {
+        state.sessions = { ...state.sessions, ...rows[0].payload };
+        localStorage.setItem('tunder_sessions_v2', JSON.stringify(state.sessions));
+        renderSessionsList();
+        $('syncIndicator').textContent = '☁ Synced';
+        $('sbStatus').textContent = 'Synced ✓';
       }
-
-      function formatTime(ms) {
-        const totalSec = Math.max(0, Math.floor((ms || 0) / 1000));
-        const m = Math.floor(totalSec / 60);
-        const s = totalSec % 60;
-        return m + ':' + (s < 10 ? '0' + s : s);
-      }
-
-      function safeGetSession(key) {
-        try { return window.sessionStorage ? window.sessionStorage.getItem(key) : null; } catch (e) { return null; }
-      }
-      function safeSetSession(key, val) {
-        try { if (window.sessionStorage) window.sessionStorage.setItem(key, val); } catch (e) {}
-      }
-
-      // =======================================================================
-      // 2. INLINE SVG ARTWORK GENERATOR (ZERO EXTERNAL IMAGES)
-      // =======================================================================
-      function makeSvgArt(title, c1, c2, shape) {
-        const initials = title.split(' ').slice(0, 2).map(w => w[0] || '').join('').toUpperCase();
-        const motif = shape === 'rect'
-          ? '<rect x="75" y="75" width="250" height="250" rx="40" transform="rotate(14 200 200)" fill="rgba(0,0,0,0.22)"/>'
-          : '<circle cx="200" cy="200" r="115" fill="rgba(0,0,0,0.22)"/><circle cx="200" cy="200" r="38" fill="rgba(255,255,255,0.16)"/>';
-        return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">' +
-          '<defs><linearGradient id="g_' + initials + '" x1="0" y1="0" x2="1" y2="1">' +
-          '<stop offset="0%" stop-color="' + c1 + '"/><stop offset="100%" stop-color="' + c2 + '"/></linearGradient></defs>' +
-          '<rect width="400" height="400" fill="url(#g_' + initials + ')"/>' +
-          motif +
-          '<text x="200" y="224" text-anchor="middle" fill="rgba(255,255,255,0.92)" font-family="system-ui,sans-serif" font-weight="900" font-size="76">' + initials + '</text>' +
-          '</svg>';
-      }
-
-      // =======================================================================
-      // 3. DEMO DATASET
-      // =======================================================================
-      const DEMO_VARIETY = [
-        { id: 'd1', uri: 'demo:track:d1', title: 'Midnight Bounce', artist: 'Kairo & The Pulse', album: 'Neon Courts', year: '2025', addedAt: '2025-11-02', durationMs: 194000, genre: 'House / EDM', bpm: 126, notes: [261.63, 329.63, 392.00, 523.25], c1: '#1DB954', c2: '#0f172a', shape: 'circle' },
-        { id: 'd2', uri: 'demo:track:d2', title: 'Fast Break', artist: 'J-Veloce', album: 'Full Court Press', year: '2025', addedAt: '2025-10-28', durationMs: 178000, genre: 'Hip-Hop', bpm: 138, notes: [220.00, 261.63, 329.63, 392.00], c1: '#f59e0b', c2: '#7c2d12', shape: 'rect' },
-        { id: 'd3', uri: 'demo:track:d3', title: 'Lagos Sunset', artist: 'Temsi', album: 'Golden Coast', year: '2024', addedAt: '2025-10-14', durationMs: 205000, genre: 'Afrobeats', bpm: 108, notes: [246.94, 311.13, 369.99, 493.88], c1: '#ec4899', c2: '#831843', shape: 'circle' },
-        { id: 'd4', uri: 'demo:track:d4', title: 'Velvet Horizon', artist: 'Solana Haze', album: 'Afterhours Vol. 2', year: '2024', addedAt: '2025-09-22', durationMs: 212000, genre: 'Chill', bpm: 100, notes: [293.66, 349.23, 440.00, 523.25], c1: '#6366f1', c2: '#1e1b4b', shape: 'rect' },
-        { id: 'd5', uri: 'demo:track:d5', title: 'Overdrive', artist: 'Volt District', album: 'Circuit Breaker', year: '2026', addedAt: '2026-01-14', durationMs: 186000, genre: 'House / EDM', bpm: 130, notes: [329.63, 392.00, 493.88, 659.25], c1: '#06b6d4', c2: '#164e63', shape: 'circle' },
-        { id: 'd6', uri: 'demo:track:d6', title: 'No Days Off', artist: 'Kilo & Dre', album: '4AM Grind', year: '2026', addedAt: '2026-02-01', durationMs: 172000, genre: 'Hip-Hop', bpm: 134, notes: [220.00, 277.18, 329.63, 440.00], c1: '#ef4444', c2: '#7f1d1d', shape: 'rect' },
-        { id: 'd7', uri: 'demo:track:d7', title: 'Starlight Pop', artist: 'Mila Rae', album: 'City Glow', year: '2025', addedAt: '2025-08-19', durationMs: 188000, genre: 'Pop', bpm: 118, notes: [261.63, 329.63, 392.00, 493.88], c1: '#a855f7', c2: '#3b0764', shape: 'circle' },
-        { id: 'd8', uri: 'demo:track:d8', title: 'Fourth Quarter', artist: 'Big Trev', album: 'Buzzer Beater', year: '2025', addedAt: '2025-07-04', durationMs: 190000, genre: 'Hip-Hop', bpm: 132, notes: [220.00, 261.63, 329.63, 440.00], c1: '#eab308', c2: '#713f12', shape: 'rect' }
-      ];
-
-      // Exactly 2 tracks for easy partial-session testing ("Song 1 of 2 · 0 Unsure")
-      const DEMO_SHAZAM = [DEMO_VARIETY[4], DEMO_VARIETY[5]];
-      const DEMO_LIKED = DEMO_VARIETY.slice(0, 5);
-
-      const GENRE_CHIPS = ['House / EDM', 'Hip-Hop', 'Afrobeats', 'Pop', 'Chill'];
-
-      const demoSources = [
-        { id: 'demo_variety', name: 'Ya Boiii Wit Dat Variety', total: DEMO_VARIETY.length, type: 'playlist', url: 'https://open.spotify.com', tracks: DEMO_VARIETY },
-        { id: 'demo_shazam', name: 'My Shazam Tracks', total: DEMO_SHAZAM.length, type: 'playlist', url: 'https://open.spotify.com', tracks: DEMO_SHAZAM },
-        { id: 'demo_liked', name: 'Liked Songs', total: DEMO_LIKED.length, type: 'liked', url: 'https://open.spotify.com/collection/tracks', tracks: DEMO_LIKED }
-      ];
-
-      const demoTargets = [
-        // Pre-populated with 'demo:track:d1' so Duplicate Warning triggers immediately on track #1
-        { id: 'tgt_basketball', name: 'Basketball', trackUris: new Set(['demo:track:d1']) },
-        { id: 'tgt_gym', name: 'Gym / Pre-Game', trackUris: new Set() },
-        { id: 'tgt_drive', name: 'Late Night Drive', trackUris: new Set() }
-      ];
-
-      // =======================================================================
-      // 4. APPLICATION STATE
-      // =======================================================================
-      let appMode = 'demo'; // 'demo' | 'live'
-      let sourceTab = 'playlists'; // 'playlists' | 'genres'
-      let readOrder = 'top-to-bottom';
-      let selectedSource = { id: demoSources[0].id, name: demoSources[0].name, type: 'playlist', url: demoSources[0].url };
-      let selectedTargetIds = new Set(['tgt_basketball']);
-
-      // Active Triage State
-      let queueTracks = [];
-      let currentIndex = 0;
-      let isUnsureRound = false;
-      let unsureTracks = [];
-      let undoStack = [];
-      let stats = { added: 0, skipped: 0, unsure: 0 };
-
-      // Saved Sessions (in-memory + synced with Firestore when available)
-      let savedSessions = {};
-
-      // Live Spotify State
-      let spotifyClientId = '';
-      let spotifyAccessToken = '';
-      let spotifyUser = null;
-      let liveSources = [];
-      let liveTargets = [];
-      let spotifyPlayer = null;
-      let spotifyDeviceId = null;
-
-      // Cloud Sync State (Firebase)
-      let cloudDb = null;
-      let cloudUser = null;
-      let cloudFns = null;
-      const appId = typeof window.__app_id !== 'undefined' ? window.__app_id : 'tunder-app';
-
-      // =======================================================================
-      // 5. ASYNC NON-BLOCKING FIREBASE CLOUD SYNC
-      // =======================================================================
-      async function initCloudSync() {
-        try {
-          if (typeof window.__firebase_config === 'undefined' || !window.__firebase_config) return;
-          const cfg = typeof window.__firebase_config === 'string'
-            ? JSON.parse(window.__firebase_config)
-            : window.__firebase_config;
-
-          const [fbAppMod, fbAuthMod, fbFsMod] = await Promise.all([
-            import('https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js'),
-            import('https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js'),
-            import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js')
-          ]);
-
-          const app = fbAppMod.initializeApp(cfg);
-          const auth = fbAuthMod.getAuth(app);
-          cloudDb = fbFsMod.getFirestore(app);
-          cloudFns = fbFsMod;
-
-          if (typeof window.__initial_auth_token !== 'undefined' && window.__initial_auth_token) {
-            await fbAuthMod.signInWithCustomToken(auth, window.__initial_auth_token);
-          } else {
-            await fbAuthMod.signInAnonymously(auth);
-          }
-          cloudUser = auth.currentUser;
-          if (!cloudUser) return;
-
-          $('sync-dot').classList.add('synced');
-          $('sync-label').textContent = 'Cloud Synced';
-
-          const sessCol = fbFsMod.collection(cloudDb, 'artifacts', appId, 'users', cloudUser.uid, 'tunder_sessions');
-          fbFsMod.onSnapshot(sessCol, (snap) => {
-            const incoming = {};
-            snap.forEach((d) => { incoming[d.id] = d.data(); });
-            savedSessions = Object.assign({}, savedSessions, incoming);
-            renderSavedSessions();
-          }, () => {});
-        } catch (e) {
-          // Silently stay in Local Ready mode
-        }
-      }
-
-      function getSessionKey() {
-        if (!selectedSource) return null;
-        const tgtKey = Array.from(selectedTargetIds).sort().join('_');
-        const owner = appMode === 'live' && spotifyUser ? spotifyUser.id : 'demo';
-        return (owner + '__' + selectedSource.id + '__' + tgtKey).replace(/[^a-zA-Z0-9_-]/g, '_');
-      }
-
-      function persistCurrentSession(explicitComplete) {
-        const key = getSessionKey();
-        if (!key || !selectedSource) return;
-        const targets = getActiveTargets();
-        const targetNames = targets.filter(t => selectedTargetIds.has(t.id)).map(t => t.name);
-        const isComplete = Boolean(explicitComplete) || (queueTracks.length > 0 && currentIndex >= queueTracks.length);
-
-        const payload = {
-          key: key,
-          mode: appMode,
-          source: selectedSource,
-          targetIds: Array.from(selectedTargetIds),
-          targetNames: targetNames,
-          readOrder: readOrder,
-          currentIndex: currentIndex,
-          totalTracks: queueTracks.length,
-          isComplete: isComplete,
-          stats: { added: stats.added, skipped: stats.skipped, unsure: unsureTracks.length },
-          unsureTracks: unsureTracks.map(t => ({
-            id: t.id, uri: t.uri, title: t.title, artist: t.artist, album: t.album,
-            year: t.year, addedAt: t.addedAt, durationMs: t.durationMs,
-            c1: t.c1 || '#1DB954', c2: t.c2 || '#0f172a', shape: t.shape || 'circle',
-            bpm: t.bpm || 120, notes: t.notes || [261.63, 329.63, 392.00, 523.25],
-            artUrl: t.artUrl || '', artistUrl: t.artistUrl || '', albumUrl: t.albumUrl || ''
-          })),
-          updatedAt: Date.now()
-        };
-
-        savedSessions[key] = payload;
-        renderSavedSessions();
-
-        if (cloudDb && cloudUser && cloudFns) {
-          try {
-            const ref = cloudFns.doc(cloudDb, 'artifacts', appId, 'users', cloudUser.uid, 'tunder_sessions', key);
-            cloudFns.setDoc(ref, payload).catch(() => {});
-          } catch (e) {}
-        }
-      }
-
-      function deleteSession(key) {
-        delete savedSessions[key];
-        renderSavedSessions();
-        if (cloudDb && cloudUser && cloudFns) {
-          try {
-            const ref = cloudFns.doc(cloudDb, 'artifacts', appId, 'users', cloudUser.uid, 'tunder_sessions', key);
-            cloudFns.deleteDoc(ref).catch(() => {});
-          } catch (e) {}
-        }
-        showToast('Session deleted.');
-      }
-
-      // =======================================================================
-      // 6. BUILT-IN WEB AUDIO MELODIC SYNTH (DEMO PLAYBACK)
-      // =======================================================================
-      const DemoAudio = {
-        ctx: null,
-        isPlaying: false,
-        isMuted: false,
-        volume: 0.8,
-        positionMs: 0,
-        durationMs: 180000,
-        track: null,
-        timer: null,
-        step: 0,
-
-        ensureCtx() {
-          try {
-            if (!this.ctx) {
-              const AC = window.AudioContext || window.webkitAudioContext;
-              if (AC) this.ctx = new AC();
-            }
-            if (this.ctx && this.ctx.state === 'suspended') {
-              this.ctx.resume().catch(() => {});
-            }
-          } catch (e) {}
-        },
-
-        loadAndPlay(track) {
-          this.stop();
-          this.track = track;
-          this.positionMs = 0;
-          this.durationMs = track.durationMs || 180000;
-          this.step = 0;
-          this.play();
-        },
-
-        play() {
-          if (!this.track) return;
-          this.ensureCtx();
-          this.isPlaying = true;
-          updatePlayBtn(true);
-          clearInterval(this.timer);
-          const beatMs = Math.round(60000 / (this.track.bpm || 120) / 2);
-          this.timer = setInterval(() => {
-            if (!this.isPlaying) return;
-            this.positionMs += beatMs;
-            if (this.positionMs >= this.durationMs) this.positionMs = 0;
-            this.playNote();
-            updateScrubber(this.positionMs, this.durationMs);
-          }, beatMs);
-        },
-
-        playNote() {
-          try {
-            if (!this.ctx || this.ctx.state !== 'running' || this.isMuted || this.volume <= 0) return;
-            const now = this.ctx.currentTime;
-            const notes = this.track.notes || [261.63, 329.63, 392.00, 523.25];
-            const freq = notes[this.step % notes.length];
-
-            const osc = this.ctx.createOscillator();
-            const gain = this.ctx.createGain();
-            osc.type = this.step % 4 === 0 ? 'triangle' : 'sine';
-            osc.frequency.setValueAtTime(freq, now);
-            gain.gain.setValueAtTime(0.001, now);
-            gain.gain.exponentialRampToValueAtTime(0.05 * this.volume, now + 0.02);
-            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
-            osc.connect(gain);
-            gain.connect(this.ctx.destination);
-            osc.start(now);
-            osc.stop(now + 0.24);
-
-            if (this.step % 2 === 0) {
-              const kick = this.ctx.createOscillator();
-              const kGain = this.ctx.createGain();
-              kick.frequency.setValueAtTime(108, now);
-              kick.frequency.exponentialRampToValueAtTime(38, now + 0.08);
-              kGain.gain.setValueAtTime(0.07 * this.volume, now);
-              kGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.1);
-              kick.connect(kGain);
-              kGain.connect(this.ctx.destination);
-              kick.start(now);
-              kick.stop(now + 0.11);
-            }
-            this.step++;
-          } catch (e) {}
-        },
-
-        pause() {
-          this.isPlaying = false;
-          clearInterval(this.timer);
-          updatePlayBtn(false);
-        },
-
-        stop() {
-          this.isPlaying = false;
-          clearInterval(this.timer);
-          this.positionMs = 0;
-          updatePlayBtn(false);
-        },
-
-        seek(ms) {
-          this.positionMs = Math.max(0, Math.min(this.durationMs, ms));
-          updateScrubber(this.positionMs, this.durationMs);
-        }
-      };
-
-      // =======================================================================
-      // 7. LIVE SPOTIFY PKCE & WEB PLAYBACK SDK
-      // =======================================================================
-      const SPOTIFY_SCOPES = [
-        'streaming', 'user-read-email', 'user-read-private',
-        'playlist-read-private', 'playlist-read-collaborative',
-        'playlist-modify-public', 'playlist-modify-private',
-        'user-library-read'
-      ].join(' ');
-
-      function getRedirectUri() {
-        try { return window.location.origin + window.location.pathname; } catch (e) { return 'https://your-hosted-url.com/'; }
-      }
-
-      function randomStr(len) {
-        const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-        const arr = new Uint8Array(len);
-        crypto.getRandomValues(arr);
-        return Array.from(arr).map(x => chars[x % chars.length]).join('');
-      }
-
-      async function sha256Base64Url(plain) {
-        const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(plain));
-        return btoa(String.fromCharCode.apply(null, new Uint8Array(hash)))
-          .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-      }
-
-      async function startSpotifyLogin() {
-        const cid = ($('live-client-id').value || spotifyClientId || '').trim();
-        if (!cid) {
-          showToast('Paste your 32-character Spotify Client ID first.');
-          return;
-        }
-        spotifyClientId = cid;
-        try {
-          const verifier = randomStr(64);
-          const challenge = await sha256Base64Url(verifier);
-          safeSetSession('tunder_pkce_verifier', verifier);
-          safeSetSession('tunder_spotify_cid', cid);
-
-          const params = new URLSearchParams({
-            response_type: 'code',
-            client_id: cid,
-            scope: SPOTIFY_SCOPES,
-            code_challenge_method: 'S256',
-            code_challenge: challenge,
-            redirect_uri: getRedirectUri()
-          });
-          window.location.href = 'https://accounts.spotify.com/authorize?' + params.toString();
-        } catch (e) {
-          showToast('Could not launch Spotify OAuth in this browser.');
-        }
-      }
-
-      async function handleSpotifyCallback() {
-        try {
-          const params = new URLSearchParams(window.location.search);
-          const code = params.get('code');
-          if (!code) return;
-
-          const verifier = safeGetSession('tunder_pkce_verifier');
-          const cid = safeGetSession('tunder_spotify_cid') || spotifyClientId;
-          if (!verifier || !cid) return;
-
-          try { window.history.replaceState({}, document.title, window.location.pathname); } catch (e) {}
-
-          const res = await fetch('https://accounts.spotify.com/api/token', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: new URLSearchParams({
-              client_id: cid,
-              grant_type: 'authorization_code',
-              code: code,
-              redirect_uri: getRedirectUri(),
-              code_verifier: verifier
-            })
-          });
-          const data = await res.json();
-          if (data.access_token) {
-            spotifyAccessToken = data.access_token;
-            spotifyClientId = cid;
-            setAppMode('live');
-            await loadLiveSpotifyLibrary();
-            loadSpotifySdk();
-            showToast('Connected to Spotify!');
-          }
-        } catch (e) {
-          showToast('Spotify login failed. Verify Client ID & Redirect URI.');
-        }
-      }
-
-      async function spotifyApi(endpoint, options) {
-        const res = await fetch('https://api.spotify.com/v1' + endpoint, Object.assign({
-          headers: {
-            'Authorization': 'Bearer ' + spotifyAccessToken,
-            'Content-Type': 'application/json'
-          }
-        }, options || {}));
-        if (res.status === 204) return null;
-        if (!res.ok) throw new Error('Spotify API ' + res.status);
-        return res.json();
-      }
-
-      async function loadLiveSpotifyLibrary() {
-        try {
-          spotifyUser = await spotifyApi('/me');
-          $('live-status-text').textContent = 'Connected as ' + (spotifyUser.display_name || spotifyUser.id);
-          $('live-guide-card').classList.add('hidden');
-          $('toggle-guide-btn').textContent = 'Show Setup Guide';
-          $('disconnect-spotify-btn').classList.remove('hidden');
-
-          const plData = await spotifyApi('/me/playlists?limit=50');
-          const items = plData.items || [];
-          liveSources = [
-            { id: 'spotify_liked', name: 'Liked Songs', total: 'Library', type: 'liked', url: 'https://open.spotify.com/collection/tracks' }
-          ].concat(items.map(pl => ({
-            id: pl.id,
-            name: pl.name,
-            total: (pl.tracks && pl.tracks.total) || 0,
-            type: 'playlist',
-            url: (pl.external_urls && pl.external_urls.spotify) || 'https://open.spotify.com'
-          })));
-
-          liveTargets = items
-            .filter(pl => (pl.owner && pl.owner.id === spotifyUser.id) || pl.collaborative)
-            .map(pl => ({ id: pl.id, name: pl.name, trackUris: new Set() }));
-
-          selectedSource = liveSources[0] || null;
-          selectedTargetIds = new Set(liveTargets[0] ? [liveTargets[0].id] : []);
-          renderSetup();
-        } catch (e) {
-          showToast('Could not load Spotify playlists.');
-        }
-      }
-
-      function loadSpotifySdk() {
-        if (window.Spotify) {
-          initSpotifyPlayer();
-          return;
-        }
-        window.onSpotifyWebPlaybackSDKReady = initSpotifyPlayer;
-        const s = document.createElement('script');
-        s.src = 'https://sdk.scdn.co/spotify-player.js';
-        s.async = true;
-        document.body.appendChild(s);
-      }
-
-      function initSpotifyPlayer() {
-        if (!window.Spotify || !spotifyAccessToken) return;
-        spotifyPlayer = new window.Spotify.Player({
-          name: 'Tunder Web Player',
-          getOAuthToken: cb => cb(spotifyAccessToken),
-          volume: 0.8
-        });
-        spotifyPlayer.addListener('ready', ({ device_id }) => {
-          spotifyDeviceId = device_id;
-          $('activate-mobile-player-btn').classList.remove('hidden');
-        });
-        spotifyPlayer.addListener('player_state_changed', (state) => {
-          if (!state) return;
-          updatePlayBtn(!state.paused);
-          updateScrubber(state.position, state.duration);
-        });
-        spotifyPlayer.connect();
-      }
-
-      // =======================================================================
-      // 8. SETUP VIEW & 3-STATE SAVED SESSIONS RENDERING
-      // =======================================================================
-      function getActiveSources() { return appMode === 'live' ? liveSources : demoSources; }
-      function getActiveTargets() { return appMode === 'live' ? liveTargets : demoTargets; }
-
-      function renderSavedSessions() {
-        const list = Object.values(savedSessions)
-          .filter(s => s.mode === appMode)
-          .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-
-        const sec = $('saved-sessions-section');
-        if (!list.length) {
-          sec.classList.add('hidden');
-          return;
-        }
-        sec.classList.remove('hidden');
-
-        $('saved-sessions-grid').innerHTML = list.map(s => {
-          const total = s.totalTracks || 0;
-          const unsureCount = (s.unsureTracks || []).length;
-          const reachedEnd = Boolean(s.isComplete) || (total > 0 && (s.currentIndex || 0) >= total);
-          const title = (s.source ? s.source.name : 'Playlist') + ' → ' + (s.targetNames || []).join(', ');
-
-          let badgeHtml = '';
-          let metaText = '';
-          let actionsHtml = '';
-
-          if (reachedEnd && unsureCount === 0) {
-            // State C: Finished
-            badgeHtml = '<span class="badge badge-finished">✓ Finished</span>';
-            metaText = 'Song ' + total + ' of ' + total + ' · 0 Unsure';
-            actionsHtml =
-              '<span class="btn-sm btn-sm-muted btn-sm-grow">Finished</span>' +
-              '<button class="btn-sm btn-sm-slate restart-btn" data-key="' + s.key + '">↻ Restart</button>' +
-              '<button class="btn-sm btn-sm-red delete-btn" data-key="' + s.key + '">Delete</button>';
-          } else if (reachedEnd && unsureCount > 0) {
-            // State B: Unsure Left
-            badgeHtml = '<span class="badge badge-unsure">' + unsureCount + ' Unsure Left</span>';
-            metaText = 'Song ' + total + ' of ' + total + ' · ' + unsureCount + ' Unsure';
-            actionsHtml =
-              '<button class="btn-sm btn-sm-amber btn-sm-grow unsure-btn" data-key="' + s.key + '">Review ' + unsureCount + ' Unsure</button>' +
-              '<button class="btn-sm btn-sm-slate restart-btn" data-key="' + s.key + '">↻ Restart</button>' +
-              '<button class="btn-sm btn-sm-red delete-btn" data-key="' + s.key + '">Delete</button>';
-          } else {
-            // State A: In Progress
-            badgeHtml = '<span class="badge badge-progress">In Progress</span>';
-            metaText = 'Song ' + Math.min((s.currentIndex || 0) + 1, Math.max(1, total)) + ' of ' + total + ' · ' + unsureCount + ' Unsure';
-            actionsHtml =
-              '<button class="btn-sm btn-sm-green btn-sm-grow resume-btn" data-key="' + s.key + '">Resume</button>' +
-              '<button class="btn-sm btn-sm-red delete-btn" data-key="' + s.key + '">Delete</button>';
-          }
-
-          return '<div class="session-card">' +
-            '<div class="session-head">' +
-              '<div><div class="session-title">' + title + '</div><div class="session-meta">' + metaText + '</div></div>' +
-              badgeHtml +
-            '</div>' +
-            '<div class="session-actions">' + actionsHtml + '</div>' +
-          '</div>';
-        }).join('');
-
-        $('saved-sessions-grid').querySelectorAll('.resume-btn').forEach(btn => {
-          btn.onclick = () => resumeSession(savedSessions[btn.dataset.key], false);
-        });
-        $('saved-sessions-grid').querySelectorAll('.unsure-btn').forEach(btn => {
-          btn.onclick = () => resumeSession(savedSessions[btn.dataset.key], true);
-        });
-        $('saved-sessions-grid').querySelectorAll('.restart-btn').forEach(btn => {
-          btn.onclick = () => {
-            const s = savedSessions[btn.dataset.key];
-            if (!s) return;
-            selectedSource = s.source;
-            selectedTargetIds = new Set(s.targetIds || []);
-            readOrder = s.readOrder || 'top-to-bottom';
-            startNewSession();
-          };
-        });
-        $('saved-sessions-grid').querySelectorAll('.delete-btn').forEach(btn => {
-          btn.onclick = () => deleteSession(btn.dataset.key);
-        });
-      }
-
-      function renderSetup() {
-        // Sources
-        const sources = getActiveSources();
-        const srcContainer = $('source-playlists-list');
-        if (!sources.length) {
-          srcContainer.innerHTML = '<div class="helper-note" style="padding:16px; text-align:center;">Connect Spotify above to load your playlists.</div>';
-        } else {
-          srcContainer.innerHTML = sources.map(s => {
-            const isSel = selectedSource && selectedSource.id === s.id;
-            return '<button class="choice-item ' + (isSel ? 'selected' : '') + '" data-id="' + s.id + '">' +
-              '<div><div class="choice-name">' + s.name + '</div><div class="choice-sub">' + s.total + ' tracks</div></div>' +
-              '<span class="radio-dot"></span>' +
-            '</button>';
-          }).join('');
-          srcContainer.querySelectorAll('.choice-item').forEach(btn => {
-            btn.onclick = () => {
-              const found = sources.find(x => x.id === btn.dataset.id);
-              if (found) {
-                selectedSource = { id: found.id, name: found.name, type: found.type || 'playlist', url: found.url || 'https://open.spotify.com' };
-                renderSetup();
-              }
-            };
-          });
-        }
-
-        // Genre Chips
-        $('genre-chips').innerHTML = GENRE_CHIPS.map(g => {
-          const isSel = selectedSource && selectedSource.type === 'genre' && selectedSource.name.toLowerCase() === g.toLowerCase();
-          return '<button class="chip ' + (isSel ? 'selected' : '') + '" data-genre="' + g + '">' + g + '</button>';
-        }).join('');
-        $('genre-chips').querySelectorAll('.chip').forEach(btn => {
-          btn.onclick = () => {
-            const g = btn.dataset.genre;
-            selectedSource = { id: 'genre_' + g.toLowerCase().replace(/\s+/g, '_'), name: g, type: 'genre', url: 'https://open.spotify.com/search' };
-            renderSetup();
-          };
-        });
-
-        // Targets
-        const targets = getActiveTargets();
-        const tgtContainer = $('target-playlists-list');
-        if (!targets.length) {
-          tgtContainer.innerHTML = '<div class="helper-note" style="padding:16px; text-align:center;">No writable destination playlists loaded.</div>';
-        } else {
-          tgtContainer.innerHTML = targets.map(t => {
-            const checked = selectedTargetIds.has(t.id);
-            const count = t.trackUris ? t.trackUris.size : 0;
-            return '<button class="choice-item ' + (checked ? 'selected' : '') + '" data-id="' + t.id + '">' +
-              '<div><div class="choice-name">' + t.name + '</div><div class="choice-sub">' + count + ' tracks</div></div>' +
-              '<span class="check-box">' + (checked ? '✓' : '') + '</span>' +
-            '</button>';
-          }).join('');
-          tgtContainer.querySelectorAll('.choice-item').forEach(btn => {
-            btn.onclick = () => {
-              const id = btn.dataset.id;
-              if (selectedTargetIds.has(id)) selectedTargetIds.delete(id);
-              else selectedTargetIds.add(id);
-              renderSetup();
-            };
-          });
-        }
-
-        $('start-swiping-btn').disabled = !(selectedSource && selectedTargetIds.size > 0);
-        renderSavedSessions();
-      }
-
-      // =======================================================================
-      // 9. LOADING TRACKS & TRIAGE ENGINE
-      // =======================================================================
-      async function loadTracksForSource(source) {
-        if (appMode === 'demo') {
-          if (source.type === 'genre') {
-            const g = source.name.toLowerCase();
-            const matches = DEMO_VARIETY.filter(t => t.genre.toLowerCase().includes(g) || g.includes(t.genre.toLowerCase()));
-            return matches.length ? matches.slice() : DEMO_VARIETY.slice();
-          }
-          const found = demoSources.find(s => s.id === source.id);
-          return found ? found.tracks.slice() : [];
-        }
-
-        // Live Spotify
-        showToast('Loading tracks from Spotify...');
-        let items = [];
-        if (source.type === 'liked') {
-          const data = await spotifyApi('/me/tracks?limit=50');
-          items = (data.items || []).map(e => mapSpotifyTrack(e.track, e.added_at)).filter(Boolean);
-        } else if (source.type === 'genre') {
-          const data = await spotifyApi('/search?q=' + encodeURIComponent('genre:"' + source.name + '"') + '&type=track&limit=20');
-          items = ((data.tracks && data.tracks.items) || []).map(t => mapSpotifyTrack(t, '')).filter(Boolean);
-        } else {
-          const data = await spotifyApi('/playlists/' + source.id + '/tracks?limit=50');
-          items = (data.items || []).map(e => mapSpotifyTrack(e.track, e.added_at)).filter(Boolean);
-        }
-        return items;
-      }
-
-      function mapSpotifyTrack(t, addedAt) {
-        if (!t || !t.id) return null;
-        return {
-          id: t.id,
-          uri: t.uri,
-          title: t.name,
-          artist: (t.artists || []).map(a => a.name).join(', '),
-          artistUrl: (t.artists && t.artists[0] && t.artists[0].external_urls && t.artists[0].external_urls.spotify) || 'https://open.spotify.com',
-          album: (t.album && t.album.name) || 'Single',
-          albumUrl: (t.album && t.album.external_urls && t.album.external_urls.spotify) || 'https://open.spotify.com',
-          year: ((t.album && t.album.release_date) || '').slice(0, 4) || '—',
-          addedAt: addedAt ? addedAt.slice(0, 10) : '—',
-          durationMs: t.duration_ms || 180000,
-          artUrl: (t.album && t.album.images && t.album.images[0] && t.album.images[0].url) || ''
-        };
-      }
-
-      async function startNewSession() {
-        if (!selectedSource || selectedTargetIds.size === 0) return;
-        const tracks = await loadTracksForSource(selectedSource);
-        if (!tracks.length) {
-          showToast('No tracks found in this source.');
-          return;
-        }
-        if (readOrder === 'bottom-to-top') tracks.reverse();
-
-        queueTracks = tracks;
-        currentIndex = 0;
-        isUnsureRound = false;
-        unsureTracks = [];
-        undoStack = [];
-        stats = { added: 0, skipped: 0, unsure: 0 };
-
-        openSwipeView();
-        persistCurrentSession(false);
-      }
-
-      async function resumeSession(sess, unsureOnly) {
-        if (!sess) return;
-        selectedSource = sess.source;
-        selectedTargetIds = new Set(sess.targetIds || []);
-        readOrder = sess.readOrder || 'top-to-bottom';
-
-        if (unsureOnly) {
-          queueTracks = (sess.unsureTracks || []).slice();
-          currentIndex = 0;
-          isUnsureRound = true;
-          unsureTracks = [];
-          stats = { added: 0, skipped: 0, unsure: 0 };
-        } else {
-          const tracks = await loadTracksForSource(selectedSource);
-          if (readOrder === 'bottom-to-top') tracks.reverse();
-          queueTracks = tracks;
-          currentIndex = Math.min(sess.currentIndex || 0, Math.max(0, tracks.length - 1));
-          isUnsureRound = false;
-          unsureTracks = (sess.unsureTracks || []).slice();
-          stats = sess.stats ? Object.assign({}, sess.stats) : { added: 0, skipped: 0, unsure: 0 };
-        }
-        undoStack = [];
-        openSwipeView();
-      }
-
-      function openSwipeView() {
-        $('setup-view').classList.add('hidden');
-        $('complete-view').classList.add('hidden');
-        $('swipe-view').classList.remove('hidden');
-        $('unsure-round-pill').classList.toggle('hidden', !isUnsureRound);
-        renderCurrentCard();
-      }
-
-      function resetCardOverlay() {
-        $('tint-overlay').style.opacity = '0';
-        $('tint-overlay').style.backgroundColor = 'transparent';
-        $('stamp-add').style.opacity = '0';
-        $('stamp-skip').style.opacity = '0';
-        $('stamp-unsure').style.opacity = '0';
-      }
-
-      function renderCurrentCard() {
-        if (currentIndex >= queueTracks.length) {
-          showCompleteView();
-          return;
-        }
-
-        const track = queueTracks[currentIndex];
-        const card = $('active-card');
-        card.classList.remove('animating');
-        card.style.transform = 'translate3d(0px, 0px, 0px) rotate(0deg)';
-        card.style.opacity = '1';
-        resetCardOverlay();
-
-        $('song-counter').textContent = 'Song ' + (currentIndex + 1) + ' of ' + queueTracks.length;
-        $('progress-fill').style.width = Math.round((currentIndex / Math.max(1, queueTracks.length)) * 100) + '%';
-        $('stat-added').textContent = stats.added;
-        $('stat-skipped').textContent = stats.skipped;
-        $('stat-unsure').textContent = unsureTracks.length;
-        $('btn-undo').disabled = undoStack.length === 0;
-
-        $('card-source-name').textContent = selectedSource ? selectedSource.name : 'Source';
-        $('card-source-link').href = (selectedSource && selectedSource.url) || 'https://open.spotify.com';
-
-        const tgtNames = getActiveTargets().filter(t => selectedTargetIds.has(t.id)).map(t => t.name);
-        $('card-target-tag').textContent = '→ ' + tgtNames.join(', ');
-
-        const artFrame = $('card-art-frame');
-        if (track.artUrl) {
-          artFrame.innerHTML = '<img src="' + track.artUrl + '" alt="Album art" />';
-        } else {
-          artFrame.innerHTML = makeSvgArt(track.title, track.c1 || '#1DB954', track.c2 || '#0f172a', track.shape || 'circle');
-        }
-
-        $('card-title').textContent = track.title;
-        $('card-artist-link').textContent = track.artist;
-        $('card-artist-link').href = track.artistUrl || ('https://open.spotify.com/search/' + encodeURIComponent(track.artist));
-        $('card-album-link').textContent = track.album;
-        $('card-album-link').href = track.albumUrl || ('https://open.spotify.com/search/' + encodeURIComponent(track.album));
-        $('card-year').textContent = track.year;
-        $('card-added').textContent = track.addedAt;
-
-        $('next-card-ghost').style.opacity = currentIndex + 1 < queueTracks.length ? '0.45' : '0';
-
-        // Auto-play from 0:00
-        updateScrubber(0, track.durationMs || 180000);
-        if (appMode === 'demo') {
-          DemoAudio.loadAndPlay(track);
-        } else if (spotifyDeviceId && spotifyAccessToken) {
-          spotifyApi('/me/player/play?device_id=' + spotifyDeviceId, {
-            method: 'PUT',
-            body: JSON.stringify({ uris: [track.uri], position_ms: 0 })
-          }).catch(() => {});
-        }
-      }
-
-      // Pointer / Touch / Mouse Drag Physics
-      function initCardDrag() {
-        const card = $('active-card');
-        let dragging = false, startX = 0, startY = 0, dx = 0, dy = 0;
-
-        card.addEventListener('pointerdown', (e) => {
-          if (e.target.closest('a')) return;
-          dragging = true;
-          startX = e.clientX;
-          startY = e.clientY;
-          dx = 0; dy = 0;
-          card.classList.remove('animating');
-          try { card.setPointerCapture(e.pointerId); } catch (err) {}
-        });
-
-        card.addEventListener('pointermove', (e) => {
-          if (!dragging) return;
-          dx = e.clientX - startX;
-          dy = e.clientY - startY;
-          card.style.transform = 'translate3d(' + dx + 'px, ' + dy + 'px, 0) rotate(' + (dx * 0.06) + 'deg)';
-
-          const overlay = $('tint-overlay');
-          const absX = Math.abs(dx);
-          const absY = Math.abs(dy);
-          resetCardOverlay();
-
-          if (absX > absY && dx > 12) {
-            const ratio = Math.min(dx / 120, 1);
-            overlay.style.backgroundColor = 'rgba(29, 185, 84, 0.28)';
-            overlay.style.opacity = ratio;
-            $('stamp-add').style.opacity = ratio;
-          } else if (absX > absY && dx < -12) {
-            const ratio = Math.min(absX / 120, 1);
-            overlay.style.backgroundColor = 'rgba(255, 68, 88, 0.28)';
-            overlay.style.opacity = ratio;
-            $('stamp-skip').style.opacity = ratio;
-          } else if (dy < -14 && absY >= absX) {
-            const ratio = Math.min(absY / 110, 1);
-            overlay.style.backgroundColor = 'rgba(245, 158, 11, 0.28)';
-            overlay.style.opacity = ratio;
-            $('stamp-unsure').style.opacity = ratio;
-          }
-        });
-
-        function finishDrag() {
-          if (!dragging) return;
-          dragging = false;
-          card.classList.add('animating');
-
-          if (dx > 90 && Math.abs(dx) > Math.abs(dy)) {
-            triggerDecision('add', false);
-          } else if (dx < -90 && Math.abs(dx) > Math.abs(dy)) {
-            triggerDecision('skip', false);
-          } else if (dy < -80 && Math.abs(dy) >= Math.abs(dx)) {
-            triggerDecision('unsure', false);
-          } else {
-            card.style.transform = 'translate3d(0px, 0px, 0px) rotate(0deg)';
-            resetCardOverlay();
-          }
-        }
-
-        card.addEventListener('pointerup', finishDrag);
-        card.addEventListener('pointercancel', finishDrag);
-      }
-
-      function triggerDecision(action, bypassDup) {
-        if (currentIndex >= queueTracks.length) return;
-        const track = queueTracks[currentIndex];
-
-        if (action === 'add' && !bypassDup) {
-          const dupTarget = getActiveTargets().find(t => selectedTargetIds.has(t.id) && t.trackUris && t.trackUris.has(track.uri));
-          if (dupTarget) {
-            $('duplicate-msg').textContent = 'Already in ' + dupTarget.name;
-            $('duplicate-modal').classList.remove('hidden');
-            const card = $('active-card');
-            card.classList.add('animating');
-            card.style.transform = 'translate3d(0,0,0) rotate(0deg)';
-            resetCardOverlay();
-            return;
-          }
-        }
-
-        const card = $('active-card');
-        card.classList.add('animating');
-        if (action === 'add') card.style.transform = 'translate3d(420px, -20px, 0) rotate(18deg)';
-        else if (action === 'skip') card.style.transform = 'translate3d(-420px, -20px, 0) rotate(-18deg)';
-        else card.style.transform = 'translate3d(0px, -420px, 0) rotate(0deg)';
-        card.style.opacity = '0';
-
-        const addedTargetIds = [];
-        if (action === 'add') {
-          stats.added++;
-          getActiveTargets().forEach(t => {
-            if (selectedTargetIds.has(t.id)) {
-              if (t.trackUris) t.trackUris.add(track.uri);
-              addedTargetIds.push(t.id);
-              if (appMode === 'live') {
-                spotifyApi('/playlists/' + t.id + '/tracks', {
-                  method: 'POST',
-                  body: JSON.stringify({ uris: [track.uri] })
-                }).catch(() => {});
-              }
-            }
-          });
-        } else if (action === 'skip') {
-          stats.skipped++;
-        } else if (action === 'unsure') {
-          if (!unsureTracks.some(u => u.id === track.id)) unsureTracks.push(track);
-          stats.unsure = unsureTracks.length;
-        }
-
-        undoStack.push({ track: track, action: action, addedTargetIds: addedTargetIds, indexBefore: currentIndex });
-
-        setTimeout(() => {
-          currentIndex++;
-          persistCurrentSession(false);
-          renderCurrentCard();
-        }, 230);
-      }
-
-      function performUndo() {
-        if (!undoStack.length) return;
-        const last = undoStack.pop();
-
-        if (last.action === 'add') {
-          stats.added = Math.max(0, stats.added - 1);
-          last.addedTargetIds.forEach(tid => {
-            const tgt = getActiveTargets().find(t => t.id === tid);
-            if (tgt && tgt.trackUris) tgt.trackUris.delete(last.track.uri);
-            if (appMode === 'live') {
-              spotifyApi('/playlists/' + tid + '/tracks', {
-                method: 'DELETE',
-                body: JSON.stringify({ tracks: [{ uri: last.track.uri }] })
-              }).catch(() => {});
-            }
-          });
-        } else if (last.action === 'skip') {
-          stats.skipped = Math.max(0, stats.skipped - 1);
-        } else if (last.action === 'unsure') {
-          unsureTracks = unsureTracks.filter(u => u.id !== last.track.id);
-          stats.unsure = unsureTracks.length;
-        }
-
-        currentIndex = last.indexBefore;
-        $('complete-view').classList.add('hidden');
-        $('swipe-view').classList.remove('hidden');
-        showToast('Undid ' + last.action.toUpperCase() + ' on "' + last.track.title + '"');
-        persistCurrentSession(false);
-        renderCurrentCard();
-      }
-
-      function showCompleteView() {
-        DemoAudio.pause();
-        if (spotifyPlayer) spotifyPlayer.pause().catch(() => {});
-        $('swipe-view').classList.add('hidden');
-        $('complete-view').classList.remove('hidden');
-
-        $('end-added').textContent = stats.added;
-        $('end-skipped').textContent = stats.skipped;
-        $('end-unsure').textContent = unsureTracks.length;
-
-        if (unsureTracks.length > 0) {
-          $('complete-title').textContent = 'Pass Complete!';
-          $('complete-subtitle').textContent = 'You still have Unsure tracks to review.';
-          $('unsure-prompt-box').classList.remove('hidden');
-          $('unsure-prompt-heading').textContent = 'Sort through these ' + unsureTracks.length + ' Unsure song' + (unsureTracks.length > 1 ? 's' : '') + ' now?';
-          $('unsure-summary-list').innerHTML = unsureTracks.map(t =>
-            '<li>• <strong style="color:#fff;">' + t.title + '</strong> — ' + t.artist + '</li>'
-          ).join('');
-        } else {
-          $('complete-title').textContent = '✓ All Done!';
-          $('complete-subtitle').textContent = 'Every song in this pass has been sorted.';
-          $('unsure-prompt-box').classList.add('hidden');
-        }
-        persistCurrentSession(true);
-      }
-
-      // =======================================================================
-      // 10. PLAYER UI HELPERS
-      // =======================================================================
-      function updatePlayBtn(isPlaying) {
-        $('player-play-btn').textContent = isPlaying ? '⏸' : '▶';
-      }
-
-      function updateScrubber(posMs, durMs) {
-        $('time-current').textContent = formatTime(posMs);
-        $('time-total').textContent = formatTime(durMs);
-        $('player-scrubber').value = Math.round((posMs / Math.max(1, durMs)) * 1000);
-      }
-
-      // =======================================================================
-      // 11. 3-SLIDE INTERACTIVE TUTORIAL
-      // =======================================================================
-      const TUTORIAL_SLIDES = [
-        {
-          title: '1. Choose Source, Targets & Read Order',
-          html: '<p style="font-size:13px; color:var(--text-muted); line-height:1.6;">Pick a source playlist (like <strong style="color:#fff;">Ya Boiii Wit Dat Variety</strong>, <strong style="color:#fff;">My Shazam Tracks</strong>, or <strong style="color:#fff;">Liked Songs</strong>) or browse by genre.<br><br>Select one or more Destination Playlists and choose <strong style="color:#fff;">Top → Bottom</strong> or <strong style="color:#fff;">Bottom → Top</strong> — strictly Tunder\'s queue order, never alters Spotify\'s saved playlist order.</p>'
-        },
-        {
-          title: '2. Swipe Controls & Keyboard Shortcuts',
-          html: '<div style="display:flex; flex-direction:column; gap:10px; font-size:13px;">' +
-            '<div><strong style="color:var(--green);">Swipe Right (Right Arrow →):</strong> Add to selected destination playlist(s)</div>' +
-            '<div><strong style="color:var(--red);">Swipe Left (Left Arrow ←):</strong> Skip track (never deletes from your source playlist)</div>' +
-            '<div><strong style="color:var(--amber);">Swipe Up (Up Arrow ↑):</strong> Mark as Unsure for later review</div>' +
-            '<div style="padding-top:6px; border-top:1px solid var(--border); color:var(--text-muted); font-size:12px;">Also: <strong style="color:#fff;">Spacebar</strong> (Play / Pause) and <strong style="color:#fff;">Ctrl+Z / Cmd+Z</strong> (Universal Undo).</div>' +
-          '</div>'
-        },
-        {
-          title: '3. Player Bar & Unsure Loop',
-          html: '<p style="font-size:13px; color:var(--text-muted); line-height:1.6;">Use the bottom player bar for <strong style="color:#fff;">Previous (⏮)</strong>, <strong style="color:#fff;">Play/Pause (⏯)</strong>, <strong style="color:#fff;">Next (⏭)</strong> (peeks ahead without dropping songs into Unsure), scrubbing, and volume.<br><br>Tunder warns you about duplicates and saves your <strong style="color:#fff;">Unsure</strong> pile per session so you can review it right away or later.</p>'
-        }
-      ];
-      let tutIdx = 0;
-
-      function renderTutorial() {
-        const s = TUTORIAL_SLIDES[tutIdx];
-        $('tut-step-label').textContent = 'Slide ' + (tutIdx + 1) + ' of ' + TUTORIAL_SLIDES.length;
-        $('tut-body').innerHTML = '<h3 style="font-size:18px; font-weight:800; margin-bottom:10px;">' + s.title + '</h3>' + s.html;
-        $('tut-dots').innerHTML = TUTORIAL_SLIDES.map((_, i) => '<span class="tut-dot ' + (i === tutIdx ? 'active' : '') + '"></span>').join('');
-        $('tut-back-btn').disabled = tutIdx === 0;
-        $('tut-next-btn').textContent = tutIdx === TUTORIAL_SLIDES.length - 1 ? 'Start Using Tunder' : 'Next';
-      }
-
-      // =======================================================================
-      // 12. MODE SWITCHING & EVENT BINDINGS
-      // =======================================================================
-      function setAppMode(mode) {
-        appMode = mode;
-        DemoAudio.stop();
-        if (spotifyPlayer) spotifyPlayer.pause().catch(() => {});
-
-        $('mode-demo-btn').classList.toggle('active', mode === 'demo');
-        $('mode-live-btn').classList.toggle('active', mode === 'live');
-        $('live-banner').classList.toggle('hidden', mode !== 'live');
-
-        if (mode === 'live') {
-          $('live-redirect-uri').value = getRedirectUri();
-          if (spotifyClientId) $('live-client-id').value = spotifyClientId;
-        }
-        renderSetup();
-      }
-
-      function bindEvents() {
-        $('mode-demo-btn').onclick = () => setAppMode('demo');
-        $('mode-live-btn').onclick = () => setAppMode('live');
-
-        $('brand-home-btn').onclick = () => {
-          DemoAudio.pause();
-          if (spotifyPlayer) spotifyPlayer.pause().catch(() => {});
-          $('swipe-view').classList.add('hidden');
-          $('complete-view').classList.add('hidden');
-          $('setup-view').classList.remove('hidden');
-          renderSetup();
-        };
-
-        // Live Spotify Guide
-        $('toggle-guide-btn').onclick = () => {
-          const isHidden = $('live-guide-card').classList.toggle('hidden');
-          $('toggle-guide-btn').textContent = isHidden ? 'Show Setup Guide' : 'Hide Setup Guide';
-        };
-        $('copy-uri-btn').onclick = () => {
-          const inp = $('live-redirect-uri');
-          inp.select();
-          try {
-            document.execCommand('copy');
-            showToast('Redirect URI copied!');
-          } catch (e) {
-            showToast('Select and copy the URI manually.');
-          }
-        };
-        $('connect-spotify-btn').onclick = startSpotifyLogin;
-        $('activate-mobile-player-btn').onclick = () => {
-          if (spotifyPlayer) spotifyPlayer.activateElement().then(() => showToast('Audio player connected!'));
-        };
-        $('disconnect-spotify-btn').onclick = () => {
-          spotifyAccessToken = '';
-          spotifyUser = null;
-          liveSources = [];
-          liveTargets = [];
-          $('disconnect-spotify-btn').classList.add('hidden');
-          $('live-guide-card').classList.remove('hidden');
-          $('toggle-guide-btn').textContent = 'Hide Setup Guide';
-          $('live-status-text').textContent = 'Disconnected. Follow the 6-step guide below to reconnect.';
-          setAppMode('demo');
-        };
-
-        // Source Tabs
-        $('tab-playlists-btn').onclick = () => {
-          sourceTab = 'playlists';
-          $('tab-playlists-btn').classList.add('active');
-          $('tab-genres-btn').classList.remove('active');
-          $('source-playlists-list').classList.remove('hidden');
-          $('source-genres-panel').classList.add('hidden');
-        };
-        $('tab-genres-btn').onclick = () => {
-          sourceTab = 'genres';
-          $('tab-genres-btn').classList.add('active');
-          $('tab-playlists-btn').classList.remove('active');
-          $('source-genres-panel').classList.remove('hidden');
-          $('source-playlists-list').classList.add('hidden');
-        };
-
-        $('use-custom-genre-btn').onclick = () => {
-          const val = $('custom-genre-input').value.trim();
-          if (!val) return;
-          selectedSource = { id: 'genre_' + val.toLowerCase().replace(/\s+/g, '_'), name: val, type: 'genre', url: 'https://open.spotify.com/search' };
-          showToast('Genre set to "' + val + '"');
-          renderSetup();
-        };
-
-        // Read Order Toggle
-        $('order-top-btn').onclick = () => {
-          readOrder = 'top-to-bottom';
-          $('order-top-btn').classList.add('active');
-          $('order-bottom-btn').classList.remove('active');
-        };
-        $('order-bottom-btn').onclick = () => {
-          readOrder = 'bottom-to-top';
-          $('order-bottom-btn').classList.add('active');
-          $('order-top-btn').classList.remove('active');
-        };
-
-        // Inline + New Playlist creator
-        $('create-playlist-btn').onclick = async () => {
-          const name = $('new-playlist-input').value.trim();
-          if (!name) return;
-          if (appMode === 'demo') {
-            const id = 'tgt_' + Date.now();
-            demoTargets.unshift({ id: id, name: name, trackUris: new Set() });
-            selectedTargetIds.add(id);
-            $('new-playlist-input').value = '';
-            renderSetup();
-            showToast('Created "' + name + '"');
-          } else {
-            try {
-              const created = await spotifyApi('/me/playlists', {
-                method: 'POST',
-                body: JSON.stringify({ name: name, public: false })
-              });
-              liveTargets.unshift({ id: created.id, name: created.name, trackUris: new Set() });
-              selectedTargetIds.add(created.id);
-              $('new-playlist-input').value = '';
-              renderSetup();
-              showToast('Created "' + created.name + '" on Spotify');
-            } catch (e) {
-              showToast('Connect Spotify first to create playlists.');
-            }
-          }
-        };
-
-        $('start-swiping-btn').onclick = startNewSession;
-        $('back-to-setup-btn').onclick = () => {
-          DemoAudio.pause();
-          if (spotifyPlayer) spotifyPlayer.pause().catch(() => {});
-          $('swipe-view').classList.add('hidden');
-          $('setup-view').classList.remove('hidden');
-          renderSetup();
-        };
-        $('back-dashboard-btn').onclick = () => {
-          $('complete-view').classList.add('hidden');
-          $('setup-view').classList.remove('hidden');
-          renderSetup();
-        };
-
-        // Decision Buttons
-        $('btn-skip').onclick = () => triggerDecision('skip', false);
-        $('btn-unsure').onclick = () => triggerDecision('unsure', false);
-        $('btn-add').onclick = () => triggerDecision('add', false);
-        $('btn-undo').onclick = performUndo;
-
-        // Duplicate Modal
-        $('dup-skip-btn').onclick = () => {
-          $('duplicate-modal').classList.add('hidden');
-          triggerDecision('skip', true);
-        };
-        $('dup-add-btn').onclick = () => {
-          $('duplicate-modal').classList.add('hidden');
-          triggerDecision('add', true);
-        };
-
-        // End-of-Pass Unsure Actions
-        $('sort-unsure-now-btn').onclick = () => {
-          queueTracks = unsureTracks.slice();
-          unsureTracks = [];
-          currentIndex = 0;
-          isUnsureRound = true;
-          undoStack = [];
-          stats = { added: 0, skipped: 0, unsure: 0 };
-          openSwipeView();
-        };
-        $('save-unsure-later-btn').onclick = () => {
-          persistCurrentSession(true);
-          showToast('Unsure tracks saved to this session.');
-          $('complete-view').classList.add('hidden');
-          $('setup-view').classList.remove('hidden');
-          renderSetup();
-        };
-        $('export-unsure-btn').onclick = async () => {
-          if (!unsureTracks.length) return;
-          const plName = (selectedSource ? selectedSource.name : 'Tunder') + ' — Unsure';
-          if (appMode === 'demo') {
-            const id = 'tgt_unsure_' + Date.now();
-            demoTargets.unshift({ id: id, name: plName, trackUris: new Set(unsureTracks.map(t => t.uri)) });
-            showToast('Exported ' + unsureTracks.length + ' tracks to "' + plName + '"');
-          } else {
-            try {
-              const created = await spotifyApi('/me/playlists', {
-                method: 'POST',
-                body: JSON.stringify({ name: plName, public: false })
-              });
-              await spotifyApi('/playlists/' + created.id + '/tracks', {
-                method: 'POST',
-                body: JSON.stringify({ uris: unsureTracks.map(t => t.uri) })
-              });
-              showToast('Exported to Spotify playlist "' + plName + '"!');
-            } catch (e) {
-              showToast('Could not export playlist.');
-            }
-          }
-        };
-
-        // Player Bar Controls
-        $('player-play-btn').onclick = () => {
-          if (appMode === 'demo') {
-            DemoAudio.isPlaying ? DemoAudio.pause() : DemoAudio.play();
-          } else if (spotifyPlayer) {
-            spotifyPlayer.togglePlay().catch(() => {});
-          }
-        };
-        $('player-prev-btn').onclick = () => {
-          if (currentIndex > 0) {
-            currentIndex--;
-            renderCurrentCard();
-          } else {
-            showToast('Already at the first track.');
-          }
-        };
-        $('player-next-btn').onclick = () => {
-          if (currentIndex + 1 < queueTracks.length) {
-            currentIndex++;
-            renderCurrentCard();
-          } else {
-            showToast('Reached the end of the queue.');
-          }
-        };
-        $('player-scrubber').oninput = (e) => {
-          const track = queueTracks[currentIndex];
-          if (!track) return;
-          const ms = Math.round((Number(e.target.value) / 1000) * (track.durationMs || 180000));
-          if (appMode === 'demo') DemoAudio.seek(ms);
-          else if (spotifyPlayer) spotifyPlayer.seek(ms).catch(() => {});
-        };
-        $('player-volume').oninput = (e) => {
-          const v = Number(e.target.value) / 100;
-          DemoAudio.volume = v;
-          DemoAudio.isMuted = v === 0;
-          $('player-mute-btn').textContent = DemoAudio.isMuted ? '🔇' : '🔊';
-          if (spotifyPlayer) spotifyPlayer.setVolume(v).catch(() => {});
-        };
-        $('player-mute-btn').onclick = () => {
-          DemoAudio.isMuted = !DemoAudio.isMuted;
-          $('player-mute-btn').textContent = DemoAudio.isMuted ? '🔇' : '🔊';
-          if (spotifyPlayer) spotifyPlayer.setVolume(DemoAudio.isMuted ? 0 : DemoAudio.volume).catch(() => {});
-        };
-
-        // Tutorial Controls
-        $('open-tutorial-btn').onclick = () => {
-          tutIdx = 0;
-          renderTutorial();
-          $('tutorial-modal').classList.remove('hidden');
-        };
-        $('tut-skip-btn').onclick = () => $('tutorial-modal').classList.add('hidden');
-        $('tut-back-btn').onclick = () => { if (tutIdx > 0) { tutIdx--; renderTutorial(); } };
-        $('tut-next-btn').onclick = () => {
-          if (tutIdx < TUTORIAL_SLIDES.length - 1) { tutIdx++; renderTutorial(); }
-          else $('tutorial-modal').classList.add('hidden');
-        };
-
-        // Keyboard Shortcuts
-        document.addEventListener('keydown', (e) => {
-          if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
-          if (!$('tutorial-modal').classList.contains('hidden')) return;
-          if (!$('duplicate-modal').classList.contains('hidden')) return;
-          if ($('swipe-view').classList.contains('hidden')) return;
-
-          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
-            e.preventDefault();
-            performUndo();
-          } else if (e.key === 'ArrowRight') {
-            e.preventDefault();
-            triggerDecision('add', false);
-          } else if (e.key === 'ArrowLeft') {
-            e.preventDefault();
-            triggerDecision('skip', false);
-          } else if (e.key === 'ArrowUp') {
-            e.preventDefault();
-            triggerDecision('unsure', false);
-          } else if (e.code === 'Space') {
-            e.preventDefault();
-            $('player-play-btn').click();
-          }
-        });
-      }
-
-      // =======================================================================
-      // 13. INITIALIZATION
-      // =======================================================================
-      document.addEventListener('DOMContentLoaded', () => {
-        bindEvents();
-        initCardDrag();
-        renderSetup();
-
-        // Open 3-slide tutorial on initial load
-        renderTutorial();
-        $('tutorial-modal').classList.remove('hidden');
-
-        // Non-blocking background cloud sync & Spotify OAuth callback
-        initCloudSync();
-        handleSpotifyCallback();
+    }
+  } catch (e) {}
+}
+
+/* ---------- Spotify PKCE OAuth ---------- */
+function generateRandomString(len) {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+  const arr = new Uint8Array(len);
+  crypto.getRandomValues(arr);
+  return Array.from(arr, (x) => chars[x % chars.length]).join('');
+}
+
+async function sha256(plain) {
+  const data = new TextEncoder().encode(plain);
+  return crypto.subtle.digest('SHA-256', data);
+}
+
+function base64urlencode(buf) {
+  return btoa(String.fromCharCode(...new Uint8Array(buf)))
+    .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+async function startSpotifyLogin() {
+  const cid = $('clientIdInput').value.trim();
+  if (!cid) {
+    showToast('Enter your Spotify Client ID first.');
+    return;
+  }
+  state.clientId = cid;
+  localStorage.setItem('tunder_client_id', cid);
+
+  const verifier = generateRandomString(64);
+  const challenge = base64urlencode(await sha256(verifier));
+  localStorage.setItem('tunder_pkce_verifier', verifier);
+
+  const params = new URLSearchParams({
+    client_id: cid,
+    response_type: 'code',
+    redirect_uri: getRedirectUri(),
+    code_challenge_method: 'S256',
+    code_challenge: challenge,
+    scope: SCOPES
+  });
+  window.location.href = `https://accounts.spotify.com/authorize?${params.toString()}`;
+}
+
+async function handleOAuthCallback() {
+  const params = new URLSearchParams(window.location.search);
+  const code = params.get('code');
+  const err = params.get('error');
+  if (err) {
+    showToast(`Spotify login canceled: ${err}`);
+    window.history.replaceState({}, document.title, getRedirectUri());
+    return;
+  }
+  if (!code) return;
+
+  const verifier = localStorage.getItem('tunder_pkce_verifier');
+  const cid = localStorage.getItem('tunder_client_id') || DEFAULT_CLIENT_ID;
+  if (!verifier) return;
+
+  try {
+    const res = await fetch('https://accounts.spotify.com/api/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        client_id: cid,
+        grant_type: 'authorization_code',
+        code,
+        redirect_uri: getRedirectUri(),
+        code_verifier: verifier
+      })
+    });
+    const data = await res.json();
+    if (data.access_token) {
+      saveTokenData(data);
+      window.history.replaceState({}, document.title, getRedirectUri());
+      switchMode('live');
+      await initLiveSpotify();
+      showToast('Connected to Spotify!');
+    } else {
+      showToast('Token exchange failed. Check Redirect URI.');
+    }
+  } catch (e) {
+    showToast('Network error during Spotify login.');
+  }
+}
+
+function saveTokenData(data) {
+  const tokenObj = {
+    access_token: data.access_token,
+    refresh_token: data.refresh_token || state.token?.refresh_token,
+    expires_at: Date.now() + (data.expires_in - 60) * 1000
+  };
+  state.token = tokenObj;
+  localStorage.setItem('tunder_spotify_token', JSON.stringify(tokenObj));
+}
+
+async function getValidAccessToken() {
+  if (!state.token) {
+    const saved = localStorage.getItem('tunder_spotify_token');
+    if (saved) state.token = JSON.parse(saved);
+  }
+  if (!state.token) return null;
+  if (Date.now() < state.token.expires_at) return state.token.access_token;
+
+  if (!state.token.refresh_token) return null;
+  try {
+    const res = await fetch('https://accounts.spotify.com/api/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        client_id: state.clientId,
+        grant_type: 'refresh_token',
+        refresh_token: state.token.refresh_token
+      })
+    });
+    const data = await res.json();
+    if (data.access_token) {
+      saveTokenData(data);
+      return data.access_token;
+    }
+  } catch (e) {}
+  return null;
+}
+
+async function spotifyFetch(url, options = {}) {
+  const token = await getValidAccessToken();
+  if (!token) throw new Error('Not authenticated with Spotify.');
+  const res = await fetch(url, {
+    ...options,
+    headers: {
+      'Authorization': `Bearer ${token}`,
+      'Content-Type': 'application/json',
+      ...(options.headers || {})
+    }
+  });
+  return res;
+}
+
+/* ---------- Live Spotify Library & 2026 Endpoints ---------- */
+async function initLiveSpotify() {
+  const token = await getValidAccessToken();
+  if (!token) {
+    $('liveDisconnectedView').classList.remove('hidden');
+    $('liveConnectedView').classList.add('hidden');
+    $('spotifyUserBadge').classList.add('hidden');
+    renderLibrarySelectors();
+    return;
+  }
+
+  try {
+    const meRes = await spotifyFetch('https://api.spotify.com/v1/me');
+    if (!meRes.ok) throw new Error('Session expired');
+    state.user = await meRes.json();
+
+    $('liveDisconnectedView').classList.add('hidden');
+    $('liveConnectedView').classList.remove('hidden');
+    $('spotifyUserBadge').classList.remove('hidden');
+    $('spotifyUserName').textContent = state.user.display_name || state.user.id;
+
+    await fetchLivePlaylists();
+    await pullCloudSync();
+    loadSpotifySDK();
+  } catch (e) {
+    showToast('Please reconnect Spotify.');
+  }
+}
+
+async function fetchLivePlaylists() {
+  const items = [];
+  let nextUrl = 'https://api.spotify.com/v1/me/playlists?limit=50';
+  while (nextUrl) {
+    const res = await spotifyFetch(nextUrl);
+    if (!res.ok) break;
+    const data = await res.json();
+    for (const p of (data.items || [])) {
+      if (!p) continue;
+      const count = (p.items && typeof p.items.total === 'number')
+        ? p.items.total
+        : (p.tracks && typeof p.tracks.total === 'number' ? p.tracks.total : 0);
+      items.push({
+        id: p.id,
+        name: p.name,
+        total: count,
+        url: p.external_urls?.spotify || 'https://open.spotify.com',
+        ownerId: p.owner?.id
       });
-    })();
-  </script>
+    }
+    nextUrl = data.next;
+  }
+  state.livePlaylists = items;
+  if (items.length && ![...state.selectedTargetIds].some(id => items.some(p => p.id === id))) {
+    state.selectedTargetIds = new Set([items[0].id]);
+  }
+  renderLibrarySelectors();
+}
+
+function parseSpotifyTrack(rawItem, playlistFallbackUrl) {
+  const t = rawItem?.item || rawItem?.track || rawItem;
+  if (!t || !t.uri || t.is_local) return null;
+  const artists = (t.artists || []).map(a => a.name).join(', ') || 'Unknown Artist';
+  const primaryArtistUrl = t.artists?.[0]?.external_urls?.spotify || 'https://open.spotify.com';
+  const albumName = t.album?.name || 'Single';
+  const albumUrl = t.album?.external_urls?.spotify || 'https://open.spotify.com';
+  const year = (t.album?.release_date || '').slice(0, 4) || '—';
+  const added = rawItem?.added_at ? rawItem.added_at.slice(0, 10) : 'Spotify';
+  const art = t.album?.images?.[0]?.url || makeArt('#1db954', '#0f172a', '♪');
+
+  return {
+    id: t.id || t.uri,
+    uri: t.uri,
+    title: t.name,
+    artist: artists,
+    album: albumName,
+    year,
+    added,
+    durationMs: t.duration_ms || 30000,
+    art,
+    url: t.external_urls?.spotify || playlistFallbackUrl || 'https://open.spotify.com',
+    artistUrl: primaryArtistUrl,
+    albumUrl
+  };
+}
+
+async function fetchLivePlaylistTracks(playlistId, playlistUrl) {
+  const tracks = [];
+  let endpointBase = `https://api.spotify.com/v1/playlists/${playlistId}/items`;
+  let nextUrl = `${endpointBase}?limit=100`;
+  let triedFallback = false;
+
+  while (nextUrl) {
+    const res = await spotifyFetch(nextUrl);
+    if (!res.ok) {
+      if (!triedFallback && (res.status === 404 || res.status === 405)) {
+        triedFallback = true;
+        nextUrl = `https://api.spotify.com/v1/playlists/${playlistId}/tracks?limit=100`;
+        continue;
+      }
+      throw new Error(`Spotify error ${res.status} loading tracks`);
+    }
+    const data = await res.json();
+    for (const row of (data.items || [])) {
+      const parsed = parseSpotifyTrack(row, playlistUrl);
+      if (parsed) tracks.push(parsed);
+    }
+    $('loadingStatusText').textContent = `Loaded ${tracks.length.toLocaleString()} tracks...`;
+    nextUrl = data.next;
+  }
+  return tracks;
+}
+
+async function fetchLiveLikedTracks() {
+  const tracks = [];
+  let nextUrl = 'https://api.spotify.com/v1/me/tracks?limit=50';
+  while (nextUrl) {
+    const res = await spotifyFetch(nextUrl);
+    if (!res.ok) throw new Error(`Spotify error ${res.status} loading Liked Songs`);
+    const data = await res.json();
+    for (const row of (data.items || [])) {
+      const parsed = parseSpotifyTrack(row, 'https://open.spotify.com/collection/tracks');
+      if (parsed) tracks.push(parsed);
+    }
+    $('loadingStatusText').textContent = `Loaded ${tracks.length.toLocaleString()} Liked Songs...`;
+    nextUrl = data.next;
+  }
+  return tracks;
+}
+
+async function fetchLiveGenreTracks(genre) {
+  const q = encodeURIComponent(`genre:"${genre}"`);
+  const res = await spotifyFetch(`https://api.spotify.com/v1/search?q=${q}&type=track&limit=50`);
+  if (!res.ok) throw new Error(`Genre search failed (${res.status})`);
+  const data = await res.json();
+  return (data.tracks?.items || []).map(t => parseSpotifyTrack(t, 'https://open.spotify.com')).filter(Boolean);
+}
+
+async function addTrackToSpotifyPlaylists(trackUri, targetIds) {
+  for (const pid of targetIds) {
+    let res = await spotifyFetch(`https://api.spotify.com/v1/playlists/${pid}/items`, {
+      method: 'POST',
+      body: JSON.stringify({ uris: [trackUri] })
+    });
+    if (!res.ok && (res.status === 404 || res.status === 405)) {
+      res = await spotifyFetch(`https://api.spotify.com/v1/playlists/${pid}/tracks`, {
+        method: 'POST',
+        body: JSON.stringify({ uris: [trackUri] })
+      });
+    }
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      throw new Error(errData.error?.message || `Failed to add track (${res.status})`);
+    }
+    const pl = state.livePlaylists.find(p => p.id === pid);
+    if (pl) pl.total += 1;
+  }
+  renderLibrarySelectors();
+}
+
+async function removeTrackFromSpotifyPlaylists(trackUri, targetIds) {
+  for (const pid of targetIds) {
+    let res = await spotifyFetch(`https://api.spotify.com/v1/playlists/${pid}/items`, {
+      method: 'DELETE',
+      body: JSON.stringify({ items: [{ uri: trackUri }] })
+    });
+    if (!res.ok && (res.status === 404 || res.status === 405)) {
+      res = await spotifyFetch(`https://api.spotify.com/v1/playlists/${pid}/tracks`, {
+        method: 'DELETE',
+        body: JSON.stringify({ tracks: [{ uri: trackUri }] })
+      });
+    }
+    if (res.ok) {
+      const pl = state.livePlaylists.find(p => p.id === pid);
+      if (pl && pl.total > 0) pl.total -= 1;
+    }
+  }
+  renderLibrarySelectors();
+}
+
+/* ---------- Spotify Web Playback SDK ---------- */
+function loadSpotifySDK() {
+  if (window.Spotify || document.getElementById('spotify-sdk-script')) return;
+  window.onSpotifyWebPlaybackSDKReady = () => {
+    const player = new Spotify.Player({
+      name: 'Tunder Web Player',
+      getOAuthToken: async (cb) => {
+        const t = await getValidAccessToken();
+        if (t) cb(t);
+      },
+      volume: state.volume
+    });
+
+    player.addListener('ready', ({ device_id }) => {
+      state.deviceId = device_id;
+      state.sdkReady = true;
+      $('sdkStatusText').textContent = 'Web Player: Ready ✓';
+      $('playerEngineLabel').textContent = 'Spotify SDK';
+      showToast('Spotify Web Player ready!');
+    });
+
+    player.addListener('not_ready', () => {
+      state.sdkReady = false;
+      $('sdkStatusText').textContent = 'Web Player: Offline';
+    });
+
+    player.addListener('player_state_changed', (s) => {
+      if (!s) return;
+      state.isPlaying = !s.paused;
+      state.positionMs = s.position;
+      state.durationMs = s.duration || state.durationMs;
+      updatePlayerUI();
+    });
+
+    player.addListener('initialization_error', ({ message }) => showToast(message));
+    player.addListener('authentication_error', ({ message }) => showToast(message));
+    player.addListener('account_error', () => showToast('Spotify Premium required for Web Playback.'));
+
+    state.sdkPlayer = player;
+    player.connect();
+  };
+
+  const script = document.createElement('script');
+  script.id = 'spotify-sdk-script';
+  script.src = 'https://sdk.scdn.co/spotify-player.js';
+  document.body.appendChild(script);
+}
+
+async function activateMobileAndTransferPlayer() {
+  if (state.sdkPlayer) {
+    await state.sdkPlayer.activateElement().catch(() => {});
+  }
+  if (!state.deviceId) {
+    loadSpotifySDK();
+    showToast('Initializing Spotify Web Player...');
+    return;
+  }
+  await spotifyFetch('https://api.spotify.com/v1/me/player', {
+    method: 'PUT',
+    body: JSON.stringify({ device_ids: [state.deviceId], play: false })
+  }).catch(() => {});
+  $('sdkStatusText').textContent = 'Web Player: Connected & Active ✓';
+  showToast('Audio unlocked & connected!');
+}
+
+/* ---------- Audio Playback (Live SDK + Demo Web Audio Synth) ---------- */
+function stopAudioEngine() {
+  clearInterval(state.ticker);
+  state.isPlaying = false;
+  if (state.oscNode) {
+    try { state.oscNode.stop(); } catch (e) {}
+    state.oscNode = null;
+  }
+}
+
+async function playCurrentTrack(startPosMs = 0) {
+  const track = state.queue[state.currentIndex];
+  if (!track) return;
+  stopAudioEngine();
+  state.positionMs = startPosMs;
+  state.durationMs = track.durationMs || 30000;
+
+  if (state.mode === 'live') {
+    if (!state.deviceId) {
+      updatePlayerUI();
+      return;
+    }
+    try {
+      await spotifyFetch(`https://api.spotify.com/v1/me/player/play?device_id=${state.deviceId}`, {
+        method: 'PUT',
+        body: JSON.stringify({ uris: [track.uri], position_ms: startPosMs })
+      });
+      state.isPlaying = true;
+      startProgressTicker();
+    } catch (e) {}
+    updatePlayerUI();
+    return;
+  }
+
+  // Demo Mode Web Audio Synth
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!state.audioCtx) state.audioCtx = new AudioCtx();
+    if (state.audioCtx.state === 'suspended') await state.audioCtx.resume();
+
+    const osc = state.audioCtx.createOscillator();
+    const gain = state.audioCtx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(track.freq || 320, state.audioCtx.currentTime);
+    gain.gain.setValueAtTime((state.muted ? 0 : state.volume) * 0.08, state.audioCtx.currentTime);
+    osc.connect(gain);
+    gain.connect(state.audioCtx.destination);
+    osc.start();
+    state.oscNode = osc;
+    state.gainNode = gain;
+  } catch (e) {}
+
+  state.isPlaying = true;
+  startProgressTicker();
+  updatePlayerUI();
+}
+
+function startProgressTicker() {
+  clearInterval(state.ticker);
+  state.ticker = setInterval(async () => {
+    if (!state.isPlaying) return;
+    if (state.mode === 'live' && state.sdkPlayer) {
+      const s = await state.sdkPlayer.getCurrentState();
+      if (s) {
+        state.positionMs = s.position;
+        state.durationMs = s.duration || state.durationMs;
+        state.isPlaying = !s.paused;
+      }
+    } else {
+      state.positionMs += 250;
+      if (state.positionMs >= state.durationMs) {
+        state.positionMs = 0;
+      }
+    }
+    updatePlayerUI();
+  }, 250);
+}
+
+async function togglePlayPause() {
+  if (state.mode === 'live' && state.sdkPlayer && state.deviceId) {
+    await state.sdkPlayer.togglePlay();
+    state.isPlaying = !state.isPlaying;
+    updatePlayerUI();
+    return;
+  }
+  if (state.isPlaying) {
+    stopAudioEngine();
+    updatePlayerUI();
+  } else {
+    await playCurrentTrack(state.positionMs);
+  }
+}
+
+async function seekToRatio(ratio) {
+  const targetMs = Math.floor(ratio * state.durationMs);
+  state.positionMs = targetMs;
+  if (state.mode === 'live' && state.sdkPlayer && state.deviceId) {
+    await state.sdkPlayer.seek(targetMs);
+  }
+  updatePlayerUI();
+}
+
+async function updateVolume(val) {
+  state.volume = Math.max(0, Math.min(1, val));
+  state.muted = state.volume === 0;
+  if (state.mode === 'live' && state.sdkPlayer) {
+    await state.sdkPlayer.setVolume(state.muted ? 0 : state.volume);
+  }
+  if (state.gainNode && state.audioCtx) {
+    state.gainNode.gain.setValueAtTime((state.muted ? 0 : state.volume) * 0.08, state.audioCtx.currentTime);
+  }
+  $('btnMute').textContent = state.muted ? '🔇' : '🔊';
+}
+
+function updatePlayerUI() {
+  $('btnPlayPause').textContent = state.isPlaying ? '⏸' : '▶';
+  $('currentTimeText').textContent = formatTime(state.positionMs);
+  $('totalTimeText').textContent = formatTime(state.durationMs);
+  const ratio = state.durationMs > 0 ? Math.min(1000, Math.floor((state.positionMs / state.durationMs) * 1000)) : 0;
+  $('seekSlider').value = ratio;
+}
+
+/* ---------- Library & Setup Rendering ---------- */
+function getActivePlaylists() {
+  return state.mode === 'live' ? state.livePlaylists : state.demoPlaylists;
+}
+
+function renderLibrarySelectors() {
+  const playlists = getActivePlaylists();
+  const srcSelect = $('sourcePlaylistSelect');
+  const prevSrc = srcSelect.value;
+  srcSelect.innerHTML = '';
+
+  if (!playlists.length) {
+    const opt = document.createElement('option');
+    opt.value = '';
+    opt.textContent = state.mode === 'live' ? 'Connect Spotify to load playlists' : 'No playlists';
+    srcSelect.appendChild(opt);
+  } else {
+    for (const p of playlists) {
+      const opt = document.createElement('option');
+      opt.value = p.id;
+      opt.textContent = `${p.name} (${p.total.toLocaleString()} tracks)`;
+      srcSelect.appendChild(opt);
+    }
+    if (playlists.some(p => p.id === prevSrc)) srcSelect.value = prevSrc;
+  }
+
+  const targetContainer = $('targetPlaylistsList');
+  targetContainer.innerHTML = '';
+  for (const p of playlists) {
+    const isSel = state.selectedTargetIds.has(p.id);
+    const div = document.createElement('div');
+    div.className = `target-item ${isSel ? 'selected' : ''}`;
+    div.innerHTML = `
+      <div class="target-left">
+        <input type="checkbox" ${isSel ? 'checked' : ''} tabindex="-1" style="accent-color:var(--green);width:16px;height:16px;pointer-events:none;">
+        <span class="target-name">${escapeHtml(p.name)}</span>
+      </div>
+      <span class="target-count">${p.total.toLocaleString()} tracks</span>
+    `;
+    div.addEventListener('click', () => {
+      if (state.selectedTargetIds.has(p.id)) state.selectedTargetIds.delete(p.id);
+      else state.selectedTargetIds.add(p.id);
+      renderLibrarySelectors();
+    });
+    targetContainer.appendChild(div);
+  }
+  $('selectedTargetCount').textContent = `${state.selectedTargetIds.size} selected`;
+  renderSessionsList();
+}
+
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+}
+
+function renderSessionsList() {
+  const list = $('sessionsList');
+  list.innerHTML = '';
+  const entries = Object.entries(state.sessions).filter(([, s]) => s.mode === state.mode);
+
+  if (!entries.length) {
+    list.innerHTML = '<div class="subtext">No saved sessions yet in this mode. Start sorting a playlist above!</div>';
+    return;
+  }
+
+  for (const [key, sess] of entries) {
+    const total = sess.totalTracks || 0;
+    const idx = sess.currentIndex || 0;
+    const unsureCount = (sess.unsureTracks || []).length;
+    const isPassDone = total > 0 && idx >= total;
+    const isFinished = isPassDone && unsureCount === 0;
+
+    let badgeHtml = '';
+    let actionHtml = '';
+
+    if (isFinished) {
+      badgeHtml = `<span class="badge badge-finished">✓ Finished</span>`;
+      actionHtml = `
+        <span class="status-pill-done">Finished</span>
+        <button class="btn btn-secondary btn-sm" data-act="restart" data-key="${escapeHtml(key)}">↻ Restart</button>
+        <button class="btn btn-danger btn-sm" data-act="delete" data-key="${escapeHtml(key)}">Delete</button>
+      `;
+    } else if (isPassDone && unsureCount > 0) {
+      badgeHtml = `<span class="badge badge-unsure">${unsureCount} Unsure Left</span>`;
+      actionHtml = `
+        <button class="btn btn-primary btn-sm" data-act="review-unsure" data-key="${escapeHtml(key)}">Review ${unsureCount} Unsure</button>
+        <button class="btn btn-secondary btn-sm" data-act="restart" data-key="${escapeHtml(key)}">↻ Restart</button>
+        <button class="btn btn-danger btn-sm" data-act="delete" data-key="${escapeHtml(key)}">Delete</button>
+      `;
+    } else {
+      badgeHtml = `<span class="badge badge-progress">Song ${Math.min(idx + 1, total)} of ${total} · ${unsureCount} Unsure</span>`;
+      actionHtml = `
+        <button class="btn btn-primary btn-sm" data-act="resume" data-key="${escapeHtml(key)}">Resume</button>
+        <button class="btn btn-danger btn-sm" data-act="delete" data-key="${escapeHtml(key)}">Delete</button>
+      `;
+    }
+
+    const row = document.createElement('div');
+    row.className = 'session-item';
+    row.innerHTML = `
+      <div class="session-top">
+        <div class="session-route">${escapeHtml(sess.sourceName)} → ${escapeHtml(sess.targetNames.join(', '))}</div>
+        ${badgeHtml}
+      </div>
+      <div class="row-gap" style="flex-wrap:wrap;">${actionHtml}</div>
+    `;
+    list.appendChild(row);
+  }
+
+  list.querySelectorAll('button[data-act]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const act = btn.dataset.act;
+      const key = btn.dataset.key;
+      if (act === 'delete') {
+        delete state.sessions[key];
+        saveSessions();
+        renderSessionsList();
+        showToast('Session deleted.');
+      } else if (act === 'restart') {
+        launchFromSession(key, { restart: true });
+      } else if (act === 'review-unsure') {
+        launchFromSession(key, { unsureOnly: true });
+      } else if (act === 'resume') {
+        launchFromSession(key, {});
+      }
+    });
+  });
+}
+
+/* ---------- Starting & Running a Triage Session ---------- */
+async function startNewSession() {
+  const errEl = $('setupError');
+  errEl.classList.add('hidden');
+
+  if (state.mode === 'live' && !state.token) {
+    errEl.textContent = 'Connect your Spotify account above first.';
+    errEl.classList.remove('hidden');
+    return;
+  }
+
+  const targetIds = [...state.selectedTargetIds];
+  if (!targetIds.length) {
+    errEl.textContent = 'Select at least one destination playlist.';
+    errEl.classList.remove('hidden');
+    return;
+  }
+
+  const srcType = $('sourceTypeSelect').value;
+  let sourceId = '';
+  let sourceName = '';
+  let sourceUrl = 'https://open.spotify.com';
+
+  if (srcType === 'playlist') {
+    sourceId = $('sourcePlaylistSelect').value;
+    const pl = getActivePlaylists().find(p => p.id === sourceId);
+    if (!pl) {
+      errEl.textContent = 'Please select a valid source playlist.';
+      errEl.classList.remove('hidden');
+      return;
+    }
+    sourceName = pl.name;
+    sourceUrl = pl.url;
+  } else if (srcType === 'liked') {
+    sourceId = 'liked_songs';
+    sourceName = 'Liked Songs';
+    sourceUrl = 'https://open.spotify.com/collection/tracks';
+  } else {
+    const g = $('genreInput').value.trim() || 'house';
+    sourceId = `genre:${g.toLowerCase()}`;
+    sourceName = `Genre: ${g}`;
+  }
+
+  const targetNames = targetIds.map(id => getActivePlaylists().find(p => p.id === id)?.name || id);
+  const sessionKey = `${state.mode}::${sourceId}::${targetIds.slice().sort().join(',')}::${state.readOrder}`;
+
+  state.sessions[sessionKey] = {
+    mode: state.mode,
+    srcType,
+    sourceId,
+    sourceName,
+    sourceUrl,
+    targetIds,
+    targetNames,
+    readOrder: state.readOrder,
+    currentIndex: 0,
+    totalTracks: 0,
+    unsureTracks: []
+  };
+
+  await launchFromSession(sessionKey, { restart: true });
+}
+
+async function launchFromSession(sessionKey, opts = {}) {
+  const sess = state.sessions[sessionKey];
+  if (!sess) return;
+
+  state.activeSessionKey = sessionKey;
+  state.selectedTargetIds = new Set(sess.targetIds);
+  state.readOrder = sess.readOrder || 'top';
+  state.sourceMeta = { name: sess.sourceName, url: sess.sourceUrl };
+  state.history = [];
+  state.reviewingUnsureOnly = Boolean(opts.unsureOnly);
+
+  $('setupView').classList.add('hidden');
+  $('liveSetupCard').classList.add('hidden');
+  $('completeView').classList.add('hidden');
+  $('triageView').classList.remove('hidden');
+  $('loadingBanner').classList.remove('hidden');
+  $('cardStage').classList.add('hidden');
+
+  try {
+    // Load existing target URIs for duplicate detection
+    state.targetTrackUris = new Set();
+    if (state.mode === 'demo') {
+      for (const tid of sess.targetIds) {
+        const pl = state.demoPlaylists.find(p => p.id === tid);
+        (pl?.tracks || []).forEach(t => state.targetTrackUris.add(t.uri));
+      }
+    } else {
+      for (const tid of sess.targetIds) {
+        const existing = await fetchLivePlaylistTracks(tid, '').catch(() => []);
+        existing.forEach(t => state.targetTrackUris.add(t.uri));
+      }
+    }
+
+    if (opts.unsureOnly) {
+      state.queue = [...(sess.unsureTracks || [])];
+      state.currentIndex = 0;
+      state.unsureTracks = [];
+    } else {
+      let loadedTracks = [];
+      if (state.mode === 'demo') {
+        if (sess.srcType === 'playlist') {
+          const pl = state.demoPlaylists.find(p => p.id === sess.sourceId);
+          loadedTracks = [...(pl?.tracks || [])];
+        } else if (sess.srcType === 'liked') {
+          loadedTracks = [...DEMO_TRACKS];
+        } else {
+          const g = sess.sourceId.replace('genre:', '');
+          const filtered = DEMO_TRACKS.filter(t => t.genre === g);
+          loadedTracks = filtered.length ? filtered : [...DEMO_TRACKS];
+        }
+      } else {
+        if (sess.srcType === 'playlist') {
+          loadedTracks = await fetchLivePlaylistTracks(sess.sourceId, sess.sourceUrl);
+        } else if (sess.srcType === 'liked') {
+          loadedTracks = await fetchLiveLikedTracks();
+        } else {
+          const g = sess.sourceId.replace('genre:', '');
+          loadedTracks = await fetchLiveGenreTracks(g);
+        }
+      }
+
+      if (sess.readOrder === 'bottom') loadedTracks.reverse();
+      state.queue = loadedTracks;
+      sess.totalTracks = loadedTracks.length;
+
+      if (opts.restart) {
+        sess.currentIndex = 0;
+        sess.unsureTracks = [];
+      }
+      state.currentIndex = sess.currentIndex || 0;
+      state.unsureTracks = [...(sess.unsureTracks || [])];
+      saveSessions();
+    }
+
+    $('loadingBanner').classList.add('hidden');
+    $('cardStage').classList.remove('hidden');
+    renderCurrentCard();
+  } catch (e) {
+    $('loadingBanner').classList.add('hidden');
+    showToast(e.message || 'Could not load tracks.');
+    exitToSetup();
+  }
+}
+
+function renderCurrentCard() {
+  const total = state.queue.length;
+  $('unsureCounterBadge').textContent = `${state.unsureTracks.length} Unsure`;
+
+  if (state.currentIndex >= total) {
+    stopAudioEngine();
+    showPassCompleteScreen();
+    return;
+  }
+
+  const track = state.queue[state.currentIndex];
+  $('progressCounterText').textContent = `Song ${state.currentIndex + 1} of ${total}`;
+  $('progressBarFill').style.width = `${Math.round(((state.currentIndex) / Math.max(1, total)) * 100)}%`;
+
+  const card = $('swipeCard');
+  card.style.transform = 'translate(0px, 0px) rotate(0deg)';
+  card.style.opacity = '1';
+  resetSwipeVisuals();
+
+  $('cardSourceLink').textContent = `Source: ${state.sourceMeta.name}`;
+  $('cardSourceLink').href = state.sourceMeta.url || 'https://open.spotify.com';
+  $('cardCoverImg').src = track.art;
+  $('cardTrackTitle').textContent = track.title;
+  $('cardArtistLink').textContent = track.artist;
+  $('cardArtistLink').href = track.artistUrl || track.url;
+  $('cardAlbumLink').textContent = track.album;
+  $('cardAlbumLink').href = track.albumUrl || track.url;
+  $('cardYearBadge').textContent = `Released: ${track.year}`;
+  $('cardAddedBadge').textContent = `Added: ${track.added}`;
+
+  playCurrentTrack(0);
+}
+
+/* ---------- Decisions, Duplicate Check & Universal Undo ---------- */
+async function handleDecision(action, bypassDupCheck = false) {
+  if (state.currentIndex >= state.queue.length) return;
+  const track = state.queue[state.currentIndex];
+  const targetIds = [...state.selectedTargetIds];
+
+  if (action === 'add' && !bypassDupCheck && state.targetTrackUris.has(track.uri)) {
+    state.pendingDupTrack = track;
+    const names = targetIds.map(id => getActivePlaylists().find(p => p.id === id)?.name || 'Playlist').join(', ');
+    $('dupSongName').textContent = track.title;
+    $('dupPlaylistNames').textContent = names;
+    $('dupModal').classList.add('open');
+    return;
+  }
+
+  animateCardOut(action);
+
+  if (action === 'add') {
+    try {
+      if (state.mode === 'demo') {
+        for (const tid of targetIds) {
+          const pl = state.demoPlaylists.find(p => p.id === tid);
+          if (pl) {
+            pl.tracks.push(track);
+            pl.total = pl.tracks.length;
+          }
+        }
+        renderLibrarySelectors();
+      } else {
+        await addTrackToSpotifyPlaylists(track.uri, targetIds);
+      }
+      state.targetTrackUris.add(track.uri);
+      showToast(`Added "${track.title}"`);
+    } catch (e) {
+      showToast(e.message || 'Error adding song to Spotify.');
+      renderCurrentCard();
+      return;
+    }
+  } else if (action === 'unsure') {
+    if (!state.unsureTracks.some(t => t.uri === track.uri)) {
+      state.unsureTracks.push(track);
+    }
+    showToast('Moved to Unsure pile');
+  }
+
+  state.history.push({
+    index: state.currentIndex,
+    action,
+    track,
+    targetIds
+  });
+
+  state.currentIndex += 1;
+  persistActiveSession();
+  setTimeout(renderCurrentCard, 170);
+}
+
+async function undoLastDecision() {
+  if (!state.history.length) {
+    showToast('Nothing to undo');
+    return;
+  }
+  const last = state.history.pop();
+  if (last.action === 'add') {
+    if (state.mode === 'demo') {
+      for (const tid of last.targetIds) {
+        const pl = state.demoPlaylists.find(p => p.id === tid);
+        if (pl) {
+          const pos = pl.tracks.findIndex(t => t.uri === last.track.uri);
+          if (pos !== -1) pl.tracks.splice(pos, 1);
+          pl.total = pl.tracks.length;
+        }
+      }
+      renderLibrarySelectors();
+    } else {
+      await removeTrackFromSpotifyPlaylists(last.track.uri, last.targetIds);
+    }
+    state.targetTrackUris.delete(last.track.uri);
+  } else if (last.action === 'unsure') {
+    state.unsureTracks = state.unsureTracks.filter(t => t.uri !== last.track.uri);
+  }
+
+  state.currentIndex = last.index;
+  persistActiveSession();
+  renderCurrentCard();
+  showToast(`Undid: ${last.track.title}`);
+}
+
+function persistActiveSession() {
+  const sess = state.sessions[state.activeSessionKey];
+  if (!sess) return;
+  if (state.reviewingUnsureOnly) {
+    const remaining = state.queue.slice(state.currentIndex);
+    const combined = [...state.unsureTracks, ...remaining];
+    sess.unsureTracks = combined;
+  } else {
+    sess.currentIndex = state.currentIndex;
+    sess.unsureTracks = [...state.unsureTracks];
+  }
+  saveSessions();
+}
+
+function showPassCompleteScreen() {
+  $('triageView').classList.add('hidden');
+  $('completeView').classList.remove('hidden');
+  $('progressBarFill').style.width = '100%';
+
+  const count = state.unsureTracks.length;
+  if (count > 0) {
+    $('completeHeading').textContent = 'First Pass Done!';
+    $('completeSubtext').textContent = `You have ${count} song(s) in your Unsure pile. Want to sort through them now?`;
+    $('unsureSection').classList.remove('hidden');
+    $('completeUnsureCount').textContent = count;
+    const list = $('unsureTrackList');
+    list.innerHTML = '';
+    for (const t of state.unsureTracks) {
+      const row = document.createElement('div');
+      row.className = 'unsure-row';
+      row.innerHTML = `<strong>${escapeHtml(t.title)}</strong><span style="color:var(--muted);">${escapeHtml(t.artist)}</span>`;
+      list.appendChild(row);
+    }
+  } else {
+    $('completeHeading').textContent = 'All Songs Sorted!';
+    $('completeSubtext').textContent = '0 Unsure songs remaining — this session is marked Finished.';
+    $('unsureSection').classList.add('hidden');
+  }
+}
+
+function exitToSetup() {
+  stopAudioEngine();
+  $('triageView').classList.add('hidden');
+  $('completeView').classList.add('hidden');
+  $('setupView').classList.remove('hidden');
+  if (state.mode === 'live') $('liveSetupCard').classList.remove('hidden');
+  renderLibrarySelectors();
+}
+
+/* ---------- Tinder Swipe Physics & Tint ---------- */
+function resetSwipeVisuals() {
+  $('tintOverlay').style.opacity = '0';
+  $('stampAdd').style.opacity = '0';
+  $('stampSkip').style.opacity = '0';
+  $('stampUnsure').style.opacity = '0';
+  $('swipeCard').style.borderColor = 'var(--border)';
+}
+
+function animateCardOut(action) {
+  const card = $('swipeCard');
+  if (action === 'add') {
+    card.style.transform = 'translate(360px, 20px) rotate(18deg)';
+  } else if (action === 'skip') {
+    card.style.transform = 'translate(-360px, 20px) rotate(-18deg)';
+  } else {
+    card.style.transform = 'translate(0px, -320px) scale(0.92)';
+  }
+  card.style.opacity = '0';
+}
+
+function initSwipeGestures() {
+  const card = $('swipeCard');
+  let startX = 0, startY = 0, curX = 0, curY = 0, dragging = false;
+
+  card.addEventListener('pointerdown', (e) => {
+    if (e.target.tagName === 'A') return;
+    dragging = true;
+    startX = e.clientX;
+    startY = e.clientY;
+    curX = 0;
+    curY = 0;
+    card.classList.add('dragging');
+    card.setPointerCapture(e.pointerId);
+  });
+
+  card.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    curX = e.clientX - startX;
+    curY = e.clientY - startY;
+    const rot = curX * 0.05;
+    card.style.transform = `translate(${curX}px, ${curY}px) rotate(${rot}deg)`;
+
+    resetSwipeVisuals();
+    const tint = $('tintOverlay');
+    if (curY < -55 && Math.abs(curY) > Math.abs(curX)) {
+      const strength = Math.min(1, Math.abs(curY) / 130);
+      tint.style.background = 'rgba(245, 158, 11, 0.25)';
+      tint.style.opacity = strength;
+      $('stampUnsure').style.opacity = strength;
+      card.style.borderColor = 'var(--amber)';
+    } else if (curX > 25) {
+      const strength = Math.min(1, curX / 130);
+      tint.style.background = 'rgba(29, 185, 84, 0.25)';
+      tint.style.opacity = strength;
+      $('stampAdd').style.opacity = strength;
+      card.style.borderColor = 'var(--green)';
+    } else if (curX < -25) {
+      const strength = Math.min(1, Math.abs(curX) / 130);
+      tint.style.background = 'rgba(255, 77, 109, 0.25)';
+      tint.style.opacity = strength;
+      $('stampSkip').style.opacity = strength;
+      card.style.borderColor = 'var(--red)';
+    }
+  });
+
+  const endDrag = () => {
+    if (!dragging) return;
+    dragging = false;
+    card.classList.remove('dragging');
+    if (curY < -95 && Math.abs(curY) > Math.abs(curX)) {
+      handleDecision('unsure');
+    } else if (curX > 95) {
+      handleDecision('add');
+    } else if (curX < -95) {
+      handleDecision('skip');
+    } else {
+      card.style.transform = 'translate(0px, 0px) rotate(0deg)';
+      resetSwipeVisuals();
+    }
+  };
+
+  card.addEventListener('pointerup', endDrag);
+  card.addEventListener('pointercancel', endDrag);
+}
+
+/* ---------- Mode Switching & Tutorial ---------- */
+function switchMode(newMode) {
+  state.mode = newMode;
+  $('modeDemoBtn').classList.toggle('active', newMode === 'demo');
+  $('modeLiveBtn').classList.toggle('active', newMode === 'live');
+  $('liveSetupCard').classList.toggle('hidden', newMode !== 'live');
+  $('playerEngineLabel').textContent = newMode === 'live' ? (state.sdkReady ? 'Spotify SDK' : 'Web API') : 'Preview';
+
+  if (newMode === 'live') {
+    initLiveSpotify();
+  } else {
+    state.selectedTargetIds = new Set(['demo_bball']);
+    renderLibrarySelectors();
+  }
+}
+
+function updateTutorialSlide(idx) {
+  state.tutSlide = Math.max(0, Math.min(2, idx));
+  [0, 1, 2].forEach(i => {
+    $(`tutSlide${i}`).classList.toggle('hidden', i !== state.tutSlide);
+  });
+  $('tutDots').querySelectorAll('.tut-dot').forEach((d, i) => {
+    d.classList.toggle('active', i === state.tutSlide);
+  });
+  $('tutPrevBtn').disabled = state.tutSlide === 0;
+  $('tutNextBtn').textContent = state.tutSlide === 2 ? 'Done ✓' : 'Next →';
+}
+
+/* ---------- Wire Events & Global Keyboard Isolation ---------- */
+function initApp() {
+  $('redirectUriText').textContent = getRedirectUri();
+  loadLocalState();
+  initSwipeGestures();
+  renderLibrarySelectors();
+
+  if (!localStorage.getItem('tunder_seen_tutorial')) {
+    $('tutorialModal').classList.add('open');
+    localStorage.setItem('tunder_seen_tutorial', '1');
+  }
+
+  $('modeDemoBtn').addEventListener('click', () => { exitToSetup(); switchMode('demo'); });
+  $('modeLiveBtn').addEventListener('click', () => { exitToSetup(); switchMode('live'); });
+
+  $('copyUriBtn').addEventListener('click', () => {
+    navigator.clipboard?.writeText(getRedirectUri());
+    showToast('Redirect URI copied!');
+  });
+  $('connectSpotifyBtn').addEventListener('click', startSpotifyLogin);
+  $('refreshPlaylistsBtn').addEventListener('click', async () => {
+    await fetchLivePlaylists();
+    showToast('Library refreshed');
+  });
+  $('disconnectSpotifyBtn').addEventListener('click', () => {
+    stopAudioEngine();
+    localStorage.removeItem('tunder_spotify_token');
+    localStorage.removeItem('tunder_pkce_verifier');
+    state.token = null;
+    state.user = null;
+    state.livePlaylists = [];
+    initLiveSpotify();
+    showToast('Disconnected & local Spotify tokens wiped.');
+  });
+  $('connectPlayerBtn').addEventListener('click', activateMobileAndTransferPlayer);
+
+  $('sourceTypeSelect').addEventListener('change', (e) => {
+    const v = e.target.value;
+    $('sourcePlaylistWrap').classList.toggle('hidden', v !== 'playlist');
+    $('sourceGenreWrap').classList.toggle('hidden', v !== 'genre');
+  });
+  document.querySelectorAll('.chip[data-genre]').forEach(c => {
+    c.addEventListener('click', () => { $('genreInput').value = c.dataset.genre; });
+  });
+
+  $('orderTopBtn').addEventListener('click', () => {
+    state.readOrder = 'top';
+    $('orderTopBtn').classList.add('active');
+    $('orderBottomBtn').classList.remove('active');
+  });
+  $('orderBottomBtn').addEventListener('click', () => {
+    state.readOrder = 'bottom';
+    $('orderBottomBtn').classList.add('active');
+    $('orderTopBtn').classList.remove('active');
+  });
+
+  $('createPlaylistBtn').addEventListener('click', async () => {
+    const name = $('newPlaylistName').value.trim();
+    if (!name) return;
+    if (state.mode === 'demo') {
+      const id = 'demo_' + Date.now();
+      state.demoPlaylists.push({ id, name, total: 0, url: 'https://open.spotify.com', tracks: [] });
+      state.selectedTargetIds.add(id);
+      $('newPlaylistName').value = '';
+      renderLibrarySelectors();
+      showToast(`Created "${name}"`);
+    } else {
+      if (!state.user) return showToast('Connect Spotify first.');
+      try {
+        const res = await spotifyFetch(`https://api.spotify.com/v1/users/${encodeURIComponent(state.user.id)}/playlists`, {
+          method: 'POST',
+          body: JSON.stringify({ name, public: false, description: 'Created with Tunder' })
+        });
+        if (!res.ok) throw new Error('Could not create playlist');
+        const created = await res.json();
+        state.livePlaylists.unshift({ id: created.id, name: created.name, total: 0, url: created.external_urls?.spotify || 'https://open.spotify.com' });
+        state.selectedTargetIds.add(created.id);
+        $('newPlaylistName').value = '';
+        renderLibrarySelectors();
+        showToast(`Created "${name}" on Spotify`);
+      } catch (e) {
+        showToast(e.message);
+      }
+    }
+  });
+
+  $('startSessionBtn').addEventListener('click', startNewSession);
+  $('backToSetupBtn').addEventListener('click', exitToSetup);
+  $('finishToMenuBtn').addEventListener('click', exitToSetup);
+
+  $('reviewUnsureBtn').addEventListener('click', () => {
+    launchFromSession(state.activeSessionKey, { unsureOnly: true });
+  });
+  $('saveUnsureLaterBtn').addEventListener('click', () => {
+    persistActiveSession();
+    exitToSetup();
+    showToast('Unsure pile saved for later.');
+  });
+
+  $('btnSkip').addEventListener('click', () => handleDecision('skip'));
+  $('btnUnsure').addEventListener('click', () => handleDecision('unsure'));
+  $('btnUndo').addEventListener('click', undoLastDecision);
+  $('btnAdd').addEventListener('click', () => handleDecision('add'));
+
+  $('btnPlayPause').addEventListener('click', (e) => { e.currentTarget.blur(); togglePlayPause(); });
+  $('btnPrevTrack').addEventListener('click', (e) => {
+    e.currentTarget.blur();
+    if (state.currentIndex > 0) {
+      state.currentIndex -= 1;
+      renderCurrentCard();
+    } else {
+      playCurrentTrack(0);
+    }
+  });
+  $('btnNextTrack').addEventListener('click', (e) => {
+    e.currentTarget.blur();
+    if (state.currentIndex < state.queue.length - 1) {
+      state.currentIndex += 1;
+      renderCurrentCard();
+    } else {
+      showToast('Already at the last track in queue');
+    }
+  });
+
+  $('seekSlider').addEventListener('input', (e) => seekToRatio(Number(e.target.value) / 1000));
+  $('seekSlider').addEventListener('pointerup', (e) => e.currentTarget.blur());
+  $('btnMute').addEventListener('click', (e) => {
+    e.currentTarget.blur();
+    const nextVol = state.muted ? 0.8 : 0;
+    $('volumeSlider').value = nextVol * 100;
+    updateVolume(nextVol);
+  });
+  $('volumeSlider').addEventListener('input', (e) => updateVolume(Number(e.target.value) / 100));
+  $('volumeSlider').addEventListener('pointerup', (e) => e.currentTarget.blur());
+
+  // Duplicate Modal
+  $('dupSkipBtn').addEventListener('click', () => {
+    $('dupModal').classList.remove('open');
+    state.pendingDupTrack = null;
+    handleDecision('skip');
+  });
+  $('dupAddAnywayBtn').addEventListener('click', () => {
+    $('dupModal').classList.remove('open');
+    state.pendingDupTrack = null;
+    handleDecision('add', true);
+  });
+
+  // Tutorial Modal
+  $('tutorialBtn').addEventListener('click', () => { updateTutorialSlide(0); $('tutorialModal').classList.add('open'); });
+  $('tutCloseBtn').addEventListener('click', () => $('tutorialModal').classList.remove('open'));
+  $('tutPrevBtn').addEventListener('click', () => updateTutorialSlide(state.tutSlide - 1));
+  $('tutNextBtn').addEventListener('click', () => {
+    if (state.tutSlide === 2) $('tutorialModal').classList.remove('open');
+    else updateTutorialSlide(state.tutSlide + 1);
+  });
+
+  // Sync Modal
+  $('syncModalBtn').addEventListener('click', () => $('syncModal').classList.add('open'));
+  $('syncCloseBtn').addEventListener('click', () => $('syncModal').classList.remove('open'));
+  $('sbSaveBtn').addEventListener('click', async () => {
+    localStorage.setItem('tunder_sb_url', $('sbUrlInput').value.trim());
+    localStorage.setItem('tunder_sb_key', $('sbKeyInput').value.trim());
+    await pullCloudSync();
+    await pushCloudSync();
+    showToast('Cloud sync updated');
+  });
+  $('exportJsonBtn').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(state.sessions, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'tunder_sessions_backup.json';
+    a.click();
+  });
+  $('importJsonInput').addEventListener('change', (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const imported = JSON.parse(reader.result);
+        state.sessions = { ...state.sessions, ...imported };
+        saveSessions();
+        renderSessionsList();
+        showToast('Backup imported!');
+      } catch (err) {
+        showToast('Invalid JSON backup file');
+      }
+    };
+    reader.readAsText(file);
+  });
+
+  // Global Capture-Phase Keyboard Handler (Prevents Player Bar / Volume Focus Hijack)
+  window.addEventListener('keydown', (e) => {
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' && document.activeElement.type !== 'range') return;
+    if (tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if ($('triageView').classList.contains('hidden')) return;
+    if ($('dupModal').classList.contains('open')) return;
+
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+      e.preventDefault();
+      e.stopPropagation();
+      if (document.activeElement) document.activeElement.blur();
+      undoLastDecision();
+      return;
+    }
+
+    if (['ArrowLeft', 'ArrowRight', 'ArrowUp', ' '].includes(e.key)) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (document.activeElement) document.activeElement.blur();
+      if (e.key === 'ArrowRight') handleDecision('add');
+      else if (e.key === 'ArrowLeft') handleDecision('skip');
+      else if (e.key === 'ArrowUp') handleDecision('unsure');
+      else if (e.key === ' ') togglePlayPause();
+    }
+  }, true);
+
+  handleOAuthCallback();
+}
+
+initApp();
+</script>
 </body>
 </html>
