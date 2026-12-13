@@ -363,12 +363,19 @@
     background: var(--bg);
     border: 1px solid var(--border);
     color: var(--muted);
-    font-size: 0.76rem;
+    font-size: 0.75rem;
+    font-weight: 600;
     padding: 5px 10px;
     border-radius: 999px;
     cursor: pointer;
+    transition: 0.12s;
   }
   .chip:hover { color: var(--text); border-color: var(--green); }
+  .chip.active {
+    background: var(--green-dim);
+    border-color: var(--green);
+    color: var(--text);
+  }
   .session-item {
     background: var(--bg);
     border: 1px solid var(--border);
@@ -1049,14 +1056,27 @@
       </div>
 
       <div id="sourceGenreWrap" class="hidden">
-        <label class="field-label" for="genreInput">Genre to Explore</label>
-        <input id="genreInput" type="text" placeholder="e.g. house, hip-hop, afrobeats, r&b" value="house">
-        <div class="genre-chips">
+        <label class="field-label" for="genreInput">Genre or Vibe to Explore</label>
+        <input id="genreInput" type="text" placeholder="Type any genre or vibe (e.g. latin, reggaeton, tech house)..." value="latin">
+        <div class="genre-chips" id="genreChipsWrap">
+          <button class="chip active" type="button" data-genre="latin">Latin</button>
+          <button class="chip" type="button" data-genre="reggaeton">Reggaeton</button>
+          <button class="chip" type="button" data-genre="salsa">Salsa</button>
+          <button class="chip" type="button" data-genre="bachata">Bachata</button>
           <button class="chip" type="button" data-genre="house">House</button>
+          <button class="chip" type="button" data-genre="tech house">Tech House</button>
+          <button class="chip" type="button" data-genre="afro house">Afro House</button>
+          <button class="chip" type="button" data-genre="edm">EDM</button>
           <button class="chip" type="button" data-genre="hip-hop">Hip-Hop</button>
+          <button class="chip" type="button" data-genre="trap">Trap</button>
           <button class="chip" type="button" data-genre="afrobeats">Afrobeats</button>
-          <button class="chip" type="button" data-genre="latin">Latin</button>
           <button class="chip" type="button" data-genre="r&b">R&amp;B</button>
+          <button class="chip" type="button" data-genre="pop">Pop</button>
+          <button class="chip" type="button" data-genre="rock">Rock</button>
+          <button class="chip" type="button" data-genre="indie">Indie</button>
+          <button class="chip" type="button" data-genre="country">Country</button>
+          <button class="chip" type="button" data-genre="lo-fi">Lo-Fi</button>
+          <button class="chip" type="button" data-genre="jazz">Jazz</button>
         </div>
       </div>
 
@@ -1164,7 +1184,7 @@
 
     <div id="loadingBanner" class="card-panel hidden" style="text-align:center;">
       <strong id="loadingStatusText">Loading all tracks from Spotify...</strong>
-      <span class="subtext">Fetching pages in parallel so your full list loads quickly.</span>
+      <span class="subtext">Fetching pages cleanly so your full list loads quickly.</span>
     </div>
 
     <div id="cardStage" class="card-stage">
@@ -1986,12 +2006,49 @@ async function fetchLiveLikedTracks(onProgress) {
   return [...res.tracks];
 }
 
-async function fetchLiveGenreTracks(genre) {
-  const q = encodeURIComponent(`genre:"${genre}"`);
-  const res = await spotifyFetch(`https://api.spotify.com/v1/search?q=${q}&type=track&limit=50`);
-  if (!res.ok) throw new Error(`Genre search failed (${res.status})`);
-  const data = await res.json();
-  return (data.tracks?.items || []).map(t => parseSpotifyTrack(t, 'https://open.spotify.com')).filter(Boolean);
+// Spotify Feb 2026 Dev Mode caps /v1/search at limit=10 per call; paginate across 5 pages (50 tracks)
+async function fetchLiveGenreTracks(genre, onProgress) {
+  const clean = genre.trim();
+  const seenUris = new Set();
+  const tracks = [];
+  const PAGE_SIZE = 10;
+  const TARGET_PAGES = 5;
+
+  async function runPagedSearch(rawQuery) {
+    const q = encodeURIComponent(rawQuery);
+    for (let page = 0; page < TARGET_PAGES; page++) {
+      const offset = page * PAGE_SIZE;
+      const res = await spotifyFetch(`https://api.spotify.com/v1/search?q=${q}&type=track&limit=${PAGE_SIZE}&offset=${offset}`);
+      if (!res.ok) {
+        if (page === 0 && tracks.length === 0) {
+          throw new Error(`Genre search failed (${res.status})`);
+        }
+        break;
+      }
+      const data = await res.json();
+      const items = data.tracks?.items || [];
+      if (!items.length) break;
+      for (const item of items) {
+        const parsed = parseSpotifyTrack(item, 'https://open.spotify.com');
+        if (parsed && !seenUris.has(parsed.uri)) {
+          seenUris.add(parsed.uri);
+          tracks.push(parsed);
+        }
+      }
+      if (onProgress) onProgress(tracks.length, TARGET_PAGES * PAGE_SIZE);
+      if (items.length < PAGE_SIZE || tracks.length >= TARGET_PAGES * PAGE_SIZE) break;
+    }
+  }
+
+  await runPagedSearch(`genre:"${clean}"`);
+  // Fallback to broad keyword search if strict genre: filter returns few/no matches
+  if (tracks.length < 10) {
+    await runPagedSearch(clean);
+  }
+  if (!tracks.length) {
+    throw new Error(`No tracks found for "${clean}". Try another genre or keyword.`);
+  }
+  return tracks;
 }
 
 async function addTrackToSpotifyPlaylists(trackUri, targetIds) {
@@ -2066,7 +2123,6 @@ function loadSpotifySDK() {
 
     player.addListener('player_state_changed', (s) => {
       if (!s) return;
-      // Ignore SDK state updates if user is not currently in a swiping session
       if ($('triageView').classList.contains('hidden')) return;
       const activeTrack = state.queue[state.currentIndex];
       const sdkTrack = s.track_window?.current_track;
@@ -2134,7 +2190,7 @@ function stopAudioEngine(pauseSpotify = false) {
     state.oscNode = null;
   }
   if (pauseSpotify) {
-    state.playSeq += 1; // Cancel any pending or in-flight playCurrentTrack calls
+    state.playSeq += 1;
     pauseSpotifyPlayback();
     updatePlayerUI();
   }
@@ -2815,7 +2871,7 @@ async function startNewSession() {
     sourceName = 'Liked Songs';
     sourceUrl = 'https://open.spotify.com/collection/tracks';
   } else {
-    const g = $('genreInput').value.trim() || 'house';
+    const g = $('genreInput').value.trim() || 'latin';
     sourceId = `genre:${g.toLowerCase()}`;
     sourceName = `Genre: ${g}`;
   }
@@ -2909,7 +2965,9 @@ async function launchFromSession(sessionKey, opts = {}) {
           });
         } else {
           const g = sess.sourceId.replace('genre:', '');
-          loadedTracks = await fetchLiveGenreTracks(g);
+          loadedTracks = await fetchLiveGenreTracks(g, (c, total) => {
+            $('loadingStatusText').textContent = `Loaded ${c} / ${total} "${g}" tracks...`;
+          });
         }
       }
 
@@ -3347,8 +3405,17 @@ function initApp() {
     showToast(`Matched & added ${matchedCount} playlist(s) to "${activeFolder.name}"`);
   });
 
-  document.querySelectorAll('.chip[data-genre]').forEach(c => {
-    c.addEventListener('click', () => { $('genreInput').value = c.dataset.genre; });
+  // Genre chips active highlight + sync with text input
+  const genreChips = document.querySelectorAll('.chip[data-genre]');
+  genreChips.forEach(c => {
+    c.addEventListener('click', () => {
+      $('genreInput').value = c.dataset.genre;
+      genreChips.forEach(x => x.classList.toggle('active', x === c));
+    });
+  });
+  $('genreInput').addEventListener('input', (e) => {
+    const val = e.target.value.trim().toLowerCase();
+    genreChips.forEach(x => x.classList.toggle('active', x.dataset.genre.toLowerCase() === val));
   });
 
   $('orderTopBtn').addEventListener('click', () => {
@@ -3533,7 +3600,6 @@ function initApp() {
     reader.readAsText(file);
   });
 
-  // Pause audio cleanly if the user closes or navigates away from the tab
   window.addEventListener('pagehide', () => stopAudioEngine(true));
 
   // Global Capture-Phase Keyboard Handler
