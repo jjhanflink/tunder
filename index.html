@@ -856,7 +856,7 @@
     font-size: 0.75rem;
     font-weight: 800;
     color: var(--muted);
-    width: 34px;
+    width: 42px;
     flex-shrink: 0;
     font-variant-numeric: tabular-nums;
   }
@@ -1368,7 +1368,6 @@ const DEMO_SHAZAM = [
   { id: 's2', uri: 'spotify:track:shazam2', title: 'Armed & Dangerous', artist: 'Juice WRLD', album: 'Armed & Dangerous', year: '2018', added: '2026-12-09', durationMs: 24000, freq: 369.99, art: makeArt('#ef4444', '#450a0a', 'SHAZAM 2'), url: 'https://open.spotify.com', artistUrl: 'https://open.spotify.com', albumUrl: 'https://open.spotify.com', genre: 'hip-hop' }
 ];
 
-// Complete pre-seeded folder & nested subfolder hierarchy from your Spotify library
 const INITIAL_LIVE_FOLDERS = [
   {
     id: 'lf_locations',
@@ -1589,6 +1588,8 @@ const state = {
   startTrackSummary: '#1 — Beginning of queue',
   trackCache: {},
   pickerTracks: [],
+  pickerFiltered: [],
+  pickerVisibleLimit: 250,
 
   sessions: {},
   activeSessionKey: null,
@@ -1652,7 +1653,6 @@ function ensureSeedFolders() {
   }
   const hasFullLiveSeed = Object.keys(state.folders).some(k => k.startsWith('lf_'));
   if (!hasFullLiveSeed) {
-    // Replace old empty top-level stubs if user hasn't customized them yet
     for (const [k, v] of Object.entries(state.folders)) {
       if (v.mode === 'live' && (!v.playlistIds || v.playlistIds.length === 0)) {
         delete state.folders[k];
@@ -2439,7 +2439,6 @@ function renderFolderModalContent() {
   const assignList = $('folderAssignList');
   assignList.innerHTML = '';
 
-  // Sort assigned playlists to top inside the folder editor so you can inspect them immediately
   const filtered = allPlaylists
     .filter(p => !q || p.name.toLowerCase().includes(q))
     .sort((a, b) => {
@@ -2515,7 +2514,6 @@ function resetStartingPosition() {
 function renderLibrarySelectors() {
   const allPlaylists = getActivePlaylists();
 
-  // 1. Source Playlists (Search + Folder + Sort)
   const srcSelect = $('sourcePlaylistSelect');
   const prevSrc = srcSelect.value;
   const filteredSrc = filterAndSortPlaylists(allPlaylists, {
@@ -2544,7 +2542,6 @@ function renderLibrarySelectors() {
     }
   }
 
-  // 2. Destination Playlists (Search + Folder + Sort)
   const filteredTargets = filterAndSortPlaylists(allPlaylists, {
     folderId: $('targetFolderFilter')?.value || 'all',
     query: ($('targetPlaylistSearch')?.value || '').trim(),
@@ -2615,7 +2612,7 @@ function updateSelectedTargetUI() {
   }
 }
 
-/* ---------- Starting Song Browser Modal ---------- */
+/* ---------- Starting Song Browser Modal (Infinite Scroll + Load More) ---------- */
 async function openStartingSongPicker() {
   const srcType = $('sourceTypeSelect').value;
   if (srcType === 'genre') {
@@ -2630,6 +2627,7 @@ async function openStartingSongPicker() {
   $('startSongModal').classList.add('open');
   $('pickerSearchInput').value = '';
   $('pickerTrackList').innerHTML = '';
+  $('pickerTrackList').scrollTop = 0;
   $('pickerLoadingText').classList.remove('hidden');
   $('pickerOrderHint').textContent = state.readOrder === 'top'
     ? 'Order: Ascending (Top → Bottom — #1 is top of playlist)'
@@ -2663,7 +2661,7 @@ async function openStartingSongPicker() {
     if (state.readOrder === 'bottom') rawTracks.reverse();
     state.pickerTracks = rawTracks;
     $('pickerLoadingText').classList.add('hidden');
-    renderPickerTrackRows();
+    renderPickerTrackRows(true);
   } catch (e) {
     $('pickerLoadingText').classList.add('hidden');
     showToast(e.message || 'Could not load tracks.');
@@ -2671,56 +2669,100 @@ async function openStartingSongPicker() {
   }
 }
 
-function renderPickerTrackRows() {
-  const list = $('pickerTrackList');
-  const q = $('pickerSearchInput').value.trim().toLowerCase();
-  list.innerHTML = '';
-
-  const matches = [];
-  state.pickerTracks.forEach((t, idx) => {
-    if (!q || t.title.toLowerCase().includes(q) || t.artist.toLowerCase().includes(q)) {
-      matches.push({ track: t, index: idx });
-    }
+function createPickerRowElement(item) {
+  const { track, index } = item;
+  const row = document.createElement('button');
+  row.type = 'button';
+  row.className = `picker-track-row ${index === state.startTrackIndex ? 'selected' : ''}`;
+  row.innerHTML = `
+    <span class="picker-num">#${index + 1}</span>
+    <img class="picker-thumb" src="${track.art}" alt="" loading="lazy">
+    <div class="picker-meta">
+      <div class="picker-title">${escapeHtml(track.title)}</div>
+      <div class="picker-artist">${escapeHtml(track.artist)} · ${escapeHtml(track.year)}</div>
+    </div>
+  `;
+  row.addEventListener('click', () => {
+    state.startTrackIndex = index;
+    state.startTrackSummary = `#${index + 1} — ${track.title} (${track.artist})`;
+    $('startSongDisplay').textContent = state.startTrackSummary;
+    if (index > 0) $('resetStartSongBtn').classList.remove('hidden');
+    else $('resetStartSongBtn').classList.add('hidden');
+    $('startSongModal').classList.remove('open');
+    showToast(`Starting at #${index + 1}: ${track.title}`);
   });
+  return row;
+}
 
-  if (!matches.length) {
-    list.innerHTML = '<div class="subtext" style="text-align:center;padding:12px 0;">No matching songs found.</div>';
-    return;
-  }
-
-  const visible = matches.slice(0, 250);
-  for (const item of visible) {
-    const { track, index } = item;
-    const row = document.createElement('button');
-    row.type = 'button';
-    row.className = `picker-track-row ${index === state.startTrackIndex ? 'selected' : ''}`;
-    row.innerHTML = `
-      <span class="picker-num">#${index + 1}</span>
-      <img class="picker-thumb" src="${track.art}" alt="">
-      <div class="picker-meta">
-        <div class="picker-title">${escapeHtml(track.title)}</div>
-        <div class="picker-artist">${escapeHtml(track.artist)} · ${escapeHtml(track.year)}</div>
-      </div>
-    `;
-    row.addEventListener('click', () => {
-      state.startTrackIndex = index;
-      state.startTrackSummary = `#${index + 1} — ${track.title} (${track.artist})`;
-      $('startSongDisplay').textContent = state.startTrackSummary;
-      if (index > 0) $('resetStartSongBtn').classList.remove('hidden');
-      else $('resetStartSongBtn').classList.add('hidden');
-      $('startSongModal').classList.remove('open');
-      showToast(`Starting at #${index + 1}: ${track.title}`);
+function renderPickerTrackRows(resetLimit = true) {
+  const list = $('pickerTrackList');
+  if (resetLimit) {
+    const q = $('pickerSearchInput').value.trim().toLowerCase();
+    const matches = [];
+    state.pickerTracks.forEach((t, idx) => {
+      if (!q || t.title.toLowerCase().includes(q) || t.artist.toLowerCase().includes(q)) {
+        matches.push({ track: t, index: idx });
+      }
     });
-    list.appendChild(row);
-  }
+    state.pickerFiltered = matches;
+    state.pickerVisibleLimit = Math.max(250, state.startTrackIndex + 50);
+    list.innerHTML = '';
 
-  if (matches.length > 250) {
-    const note = document.createElement('div');
-    note.className = 'subtext';
-    note.style.textAlign = 'center';
-    note.style.padding = '6px 0';
-    note.textContent = `Showing first 250 of ${matches.length.toLocaleString()} matches — type above to narrow down.`;
-    list.appendChild(note);
+    if (!matches.length) {
+      list.innerHTML = '<div class="subtext" style="text-align:center;padding:12px 0;">No matching songs found.</div>';
+      return;
+    }
+
+    const initialBatch = matches.slice(0, state.pickerVisibleLimit);
+    const frag = document.createDocumentFragment();
+    for (const item of initialBatch) {
+      frag.appendChild(createPickerRowElement(item));
+    }
+    list.appendChild(frag);
+    updatePickerFooter();
+  }
+}
+
+function appendMorePickerRows() {
+  const list = $('pickerTrackList');
+  const total = state.pickerFiltered.length;
+  if (state.pickerVisibleLimit >= total) return;
+
+  const oldFooter = document.getElementById('pickerLoadMoreFooter');
+  if (oldFooter) oldFooter.remove();
+
+  const nextLimit = Math.min(total, state.pickerVisibleLimit + 250);
+  const nextBatch = state.pickerFiltered.slice(state.pickerVisibleLimit, nextLimit);
+  state.pickerVisibleLimit = nextLimit;
+
+  const frag = document.createDocumentFragment();
+  for (const item of nextBatch) {
+    frag.appendChild(createPickerRowElement(item));
+  }
+  list.appendChild(frag);
+  updatePickerFooter();
+}
+
+function updatePickerFooter() {
+  const list = $('pickerTrackList');
+  const existing = document.getElementById('pickerLoadMoreFooter');
+  if (existing) existing.remove();
+
+  const total = state.pickerFiltered.length;
+  if (state.pickerVisibleLimit < total) {
+    const footer = document.createElement('div');
+    footer.id = 'pickerLoadMoreFooter';
+    footer.style.display = 'flex';
+    footer.style.flexDirection = 'column';
+    footer.style.alignItems = 'center';
+    footer.style.gap = '6px';
+    footer.style.padding = '8px 0';
+    footer.innerHTML = `
+      <span class="subtext">Showing ${state.pickerVisibleLimit.toLocaleString()} of ${total.toLocaleString()} songs</span>
+      <button type="button" class="btn btn-secondary btn-sm">Load Next 250 Songs</button>
+    `;
+    footer.querySelector('button').addEventListener('click', appendMorePickerRows);
+    list.appendChild(footer);
   }
 }
 
@@ -3362,7 +3404,13 @@ function initApp() {
     showToast('Reset to #1');
   });
   $('closeStartPickerBtn').addEventListener('click', () => $('startSongModal').classList.remove('open'));
-  $('pickerSearchInput').addEventListener('input', renderPickerTrackRows);
+  $('pickerSearchInput').addEventListener('input', () => renderPickerTrackRows(true));
+  $('pickerTrackList').addEventListener('scroll', (e) => {
+    const el = e.target;
+    if (el.scrollTop + el.clientHeight >= el.scrollHeight - 120) {
+      appendMorePickerRows();
+    }
+  });
 
   // Hover & click popover for "X selected" destination pill
   const selWrap = $('selectedTargetWrap');
