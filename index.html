@@ -1471,11 +1471,11 @@ const state = {
 
   sessions: {},
   activeSessionKey: null,
-  baseQueue: [],       // Original top->bottom source order
-  queue: [],           // Active swiping order
+  baseQueue: [],
+  queue: [],
   currentIndex: 0,
-  triageOrder: 'top',  // Live in-session order
-  stepDir: 1,          // 1 = Next (forward), -1 = Prev (backward)
+  triageOrder: 'top',
+  stepDir: 1,
   decidedUris: new Set(),
   unsureTracks: [],
   history: [],
@@ -1907,7 +1907,6 @@ function parseSpotifyTrack(rawItem, playlistFallbackUrl) {
   };
 }
 
-// Fetches all pages of a Spotify collection quickly in controlled parallel batches of 3
 async function fetchAllPagesParallel(baseUrl, pageSize, fallbackUrl, onProgress) {
   const firstRes = await spotifyFetch(`${baseUrl}?limit=${pageSize}&offset=0`);
   if (!firstRes.ok) return { ok: false, status: firstRes.status, tracks: [] };
@@ -2067,6 +2066,8 @@ function loadSpotifySDK() {
 
     player.addListener('player_state_changed', (s) => {
       if (!s) return;
+      // Ignore SDK state updates if user is not currently in a swiping session
+      if ($('triageView').classList.contains('hidden')) return;
       const activeTrack = state.queue[state.currentIndex];
       const sdkTrack = s.track_window?.current_track;
       if (activeTrack && sdkTrack) {
@@ -2113,13 +2114,29 @@ async function activateMobileAndTransferPlayer() {
 }
 
 /* ---------- Debounced & Sequence-Guarded Audio Playback ---------- */
-function stopAudioEngine() {
+function pauseSpotifyPlayback() {
+  if (state.sdkPlayer) {
+    state.sdkPlayer.pause().catch(() => {});
+  }
+  if (state.mode === 'live' && state.deviceId && state.token) {
+    spotifyFetch(`https://api.spotify.com/v1/me/player/pause?device_id=${encodeURIComponent(state.deviceId)}`, {
+      method: 'PUT'
+    }).catch(() => {});
+  }
+}
+
+function stopAudioEngine(pauseSpotify = false) {
   clearInterval(state.ticker);
   clearTimeout(state.playDebounceTimer);
   state.isPlaying = false;
   if (state.oscNode) {
     try { state.oscNode.stop(); } catch (e) {}
     state.oscNode = null;
+  }
+  if (pauseSpotify) {
+    state.playSeq += 1; // Cancel any pending or in-flight playCurrentTrack calls
+    pauseSpotifyPlayback();
+    updatePlayerUI();
   }
 }
 
@@ -2128,13 +2145,13 @@ function playCurrentTrack(startPosMs = 0, immediate = false) {
   if (!track) return;
 
   const seq = ++state.playSeq;
-  stopAudioEngine();
+  stopAudioEngine(false);
   state.positionMs = startPosMs;
   state.durationMs = track.durationMs || 30000;
   updatePlayerUI();
 
   const executePlay = async () => {
-    if (seq !== state.playSeq) return;
+    if (seq !== state.playSeq || $('triageView').classList.contains('hidden')) return;
 
     if (state.mode === 'live') {
       if (!state.deviceId) return;
@@ -2143,7 +2160,12 @@ function playCurrentTrack(startPosMs = 0, immediate = false) {
           method: 'PUT',
           body: JSON.stringify({ uris: [track.uri], position_ms: startPosMs })
         });
-        if (seq !== state.playSeq) return;
+        if (seq !== state.playSeq || $('triageView').classList.contains('hidden')) {
+          if (res.ok && $('triageView').classList.contains('hidden')) {
+            pauseSpotifyPlayback();
+          }
+          return;
+        }
         if (res.ok) {
           state.isPlaying = true;
           updatePlayerUI();
@@ -2157,7 +2179,7 @@ function playCurrentTrack(startPosMs = 0, immediate = false) {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!state.audioCtx) state.audioCtx = new AudioCtx();
       if (state.audioCtx.state === 'suspended') await state.audioCtx.resume();
-      if (seq !== state.playSeq) return;
+      if (seq !== state.playSeq || $('triageView').classList.contains('hidden')) return;
 
       const osc = state.audioCtx.createOscillator();
       const gain = state.audioCtx.createGain();
@@ -2171,7 +2193,10 @@ function playCurrentTrack(startPosMs = 0, immediate = false) {
       state.gainNode = gain;
     } catch (e) {}
 
-    if (seq !== state.playSeq) return;
+    if (seq !== state.playSeq || $('triageView').classList.contains('hidden')) {
+      stopAudioEngine(false);
+      return;
+    }
     state.isPlaying = true;
     updatePlayerUI();
     startProgressTicker(seq);
@@ -2228,7 +2253,7 @@ async function togglePlayPause() {
     return;
   }
   if (state.isPlaying) {
-    stopAudioEngine();
+    stopAudioEngine(false);
     updatePlayerUI();
   } else {
     playCurrentTrack(state.positionMs, true);
@@ -2604,7 +2629,6 @@ function renderPickerTrackRows() {
     return;
   }
 
-  // Render all matching songs immediately in a single DocumentFragment
   const frag = document.createDocumentFragment();
   for (const item of matches) {
     const { track, index } = item;
@@ -2918,7 +2942,7 @@ function renderCurrentCard() {
   $('unsureCounterBadge').textContent = `${state.unsureTracks.length} Unsure`;
 
   if (state.currentIndex >= total || state.currentIndex < 0) {
-    stopAudioEngine();
+    stopAudioEngine(true);
     showPassCompleteScreen();
     return;
   }
@@ -3058,6 +3082,7 @@ function persistActiveSession() {
 }
 
 function showPassCompleteScreen() {
+  stopAudioEngine(true);
   $('triageView').classList.add('hidden');
   $('completeView').classList.remove('hidden');
   $('progressBarFill').style.width = '100%';
@@ -3085,10 +3110,10 @@ function showPassCompleteScreen() {
 
 function exitToSetup() {
   clearTimeout(state.cardAdvanceTimer);
-  stopAudioEngine();
   $('triageView').classList.add('hidden');
   $('completeView').classList.add('hidden');
   $('setupView').classList.remove('hidden');
+  stopAudioEngine(true);
   if (state.mode === 'live') $('liveSetupCard').classList.remove('hidden');
   renderLibrarySelectors();
 }
@@ -3235,7 +3260,7 @@ function initApp() {
     showToast('Library refreshed');
   });
   $('disconnectSpotifyBtn').addEventListener('click', () => {
-    stopAudioEngine();
+    stopAudioEngine(true);
     localStorage.removeItem('tunder_spotify_token');
     localStorage.removeItem('tunder_pkce_verifier');
     state.token = null;
@@ -3507,6 +3532,9 @@ function initApp() {
     };
     reader.readAsText(file);
   });
+
+  // Pause audio cleanly if the user closes or navigates away from the tab
+  window.addEventListener('pagehide', () => stopAudioEngine(true));
 
   // Global Capture-Phase Keyboard Handler
   window.addEventListener('keydown', (e) => {
