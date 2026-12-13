@@ -488,6 +488,39 @@
     justify-content: space-between;
     gap: 8px;
   }
+  .triage-order-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 7px 10px;
+  }
+  .triage-order-bar select {
+    padding: 6px 9px;
+    font-size: 0.78rem;
+    border-radius: 8px;
+    flex: 1;
+    min-width: 0;
+  }
+  .step-dir-btn {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 0.76rem;
+    font-weight: 700;
+    padding: 6px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .step-dir-btn.reverse {
+    border-color: var(--amber);
+    background: var(--amber-dim);
+    color: var(--amber);
+  }
   .progress-track {
     width: 100%;
     height: 6px;
@@ -831,7 +864,7 @@
   /* Starting Song Picker List */
   .picker-track-list {
     overflow-y: auto;
-    max-height: 340px;
+    max-height: 360px;
     display: flex;
     flex-direction: column;
     gap: 6px;
@@ -856,7 +889,7 @@
     font-size: 0.75rem;
     font-weight: 800;
     color: var(--muted);
-    width: 42px;
+    width: 44px;
     flex-shrink: 0;
     font-variant-numeric: tabular-nums;
   }
@@ -1111,13 +1144,27 @@
       <span id="unsureCounterBadge" class="badge badge-unsure">0 Unsure</span>
     </div>
 
+    <!-- Live In-Session Order & Swipe Direction Controls -->
+    <div class="triage-order-bar">
+      <select id="triageOrderSelect" aria-label="Change queue play order" tabindex="-1">
+        <option value="top">Order: Top → Bottom</option>
+        <option value="bottom">Order: Bottom → Top</option>
+        <option value="shuffle">Order: Shuffle</option>
+        <option value="artist_az">Order: Artist A → Z</option>
+        <option value="title_az">Order: Title A → Z</option>
+        <option value="year_new">Order: Release Year (Newest)</option>
+        <option value="year_old">Order: Release Year (Oldest)</option>
+      </select>
+      <button id="triageStepDirBtn" class="step-dir-btn" type="button" tabindex="-1" title="Toggle whether swiping advances to next or previous song">Swipe: ↓ Next</button>
+    </div>
+
     <div class="progress-track">
       <div id="progressBarFill" class="progress-fill"></div>
     </div>
 
     <div id="loadingBanner" class="card-panel hidden" style="text-align:center;">
-      <strong id="loadingStatusText">Loading tracks from Spotify...</strong>
-      <span class="subtext">Paginating your playlist safely so no tracks are missed.</span>
+      <strong id="loadingStatusText">Loading all tracks from Spotify...</strong>
+      <span class="subtext">Fetching pages in parallel so your full list loads quickly.</span>
     </div>
 
     <div id="cardStage" class="card-stage">
@@ -1270,8 +1317,8 @@
     </div>
 
     <div id="tutSlide2" class="hidden">
-      <h3 style="font-size:1rem;margin-bottom:6px;">3. Unsure Loops &amp; Cross-Device Sync</h3>
-      <p class="subtext">Every <em>Source → Target</em> pair saves its own progress and Unsure pile. At the end of a pass, sort your Unsure songs right away or save them for later—and link optional Cloud Sync to pick up right where you left off between phone and laptop.</p>
+      <h3 style="font-size:1rem;margin-bottom:6px;">3. Live Queue Order &amp; Cross-Device Sync</h3>
+      <p class="subtext">Change queue order (Top → Bottom, Bottom → Top, Shuffle, Artist, Title, Year) or flip swipe step direction right inside the swiping screen. Every session saves its progress and Unsure pile automatically.</p>
     </div>
 
     <div class="tut-dots" id="tutDots">
@@ -1369,196 +1416,29 @@ const DEMO_SHAZAM = [
 ];
 
 const INITIAL_LIVE_FOLDERS = [
-  {
-    id: 'lf_locations',
-    mode: 'live',
-    name: 'Locations (All)',
-    defaultNames: ['Florida', 'Carnival', 'Beach', 'Oak Island', 'Topsail Island', 'Kiawah Island', 'Piedmont Triad']
-  },
-  {
-    id: 'lf_loc_florida',
-    mode: 'live',
-    name: 'Locations > Florida',
-    defaultNames: ['Florida', 'Carnival']
-  },
-  {
-    id: 'lf_loc_beach',
-    mode: 'live',
-    name: 'Locations > Beach',
-    defaultNames: ['Beach', 'Oak Island', 'Topsail Island', 'Kiawah Island']
-  },
-  {
-    id: 'lf_loc_downtown',
-    mode: 'live',
-    name: 'Locations > Downtown',
-    defaultNames: ['Piedmont Triad']
-  },
-  {
-    id: 'lf_cultura',
-    mode: 'live',
-    name: 'Cultura',
-    defaultNames: [
-      'Actual Good Songs', 'Vibe', 'Ball Knowledge Encyclopedia', 'Epic', 'MegaReggaetron',
-      'Ferda Tailgate', 'Munchie Music', 'Instagram', 'Rock Star Sh*t', 'Car', 'Bass Boosted'
-    ]
-  },
-  {
-    id: 'lf_artists',
-    mode: 'live',
-    name: 'Artists',
-    defaultNames: [
-      'Juice 999', 'Polo WRLD', 'Planeta Mio', 'AND WUN', 'The Swift Saver',
-      'The Night Show: Official Setlist', 'EASTer en Miami', 'Upfall ONG', 'Feid Fiend',
-      'Consolation Funny Money', 'Myke "Twin" Towers', 'Higher than Standards', 'Club Global',
-      'Slaughter Gang Initiation Soundtrack', 'Lil Rappers', 'Trust Issues', 'Whole Lotta Music',
-      'Demboyz', "Chef's Make Out Session", 'Simpler Times', 'Let There be Rap',
-      'BITCHES LUV ME', 'To Pimp Like Me', 'Juice WRLD - Unreleased & Leaks (2026 Collective)',
-      '360º', 'Postworthy', 'Gone Boating', 'Ski Season', 'Ayo and Teo- Sing and Dance',
-      'Marco Polo', 'YBN Sh*t', 'Unreleased Juice'
-    ]
-  },
-  {
-    id: 'lf_ncsu',
-    mode: 'live',
-    name: 'NCSU (All)',
-    defaultNames: [
-      'Freshman Year Winter Break', 'Freshman Year Semester 1', 'Freshman Year Semester 2', 'Freshman Year',
-      'Sophomore Year', 'Junior Year', 'Senior Year',
-      'BONUS: 2026 Summer', 'BONUS: 2024 Summer', 'BONUS: 2025 Summer', 'NCSU',
-      'Time Travel Destination: 2016', 'White Liar', 'brent-o-ween playlist',
-      'Chapter Retreat 2025 ⛰️', 'Brent Mansion Background Noise', 'New Brent Playlist'
-    ]
-  },
-  {
-    id: 'lf_ncsu_undergrad',
-    mode: 'live',
-    name: 'NCSU > Undergraduate (All)',
-    defaultNames: [
-      'Freshman Year Winter Break', 'Freshman Year Semester 1', 'Freshman Year Semester 2', 'Freshman Year',
-      'Sophomore Year', 'Junior Year', 'Senior Year',
-      'BONUS: 2026 Summer', 'BONUS: 2024 Summer', 'BONUS: 2025 Summer', 'NCSU'
-    ]
-  },
-  {
-    id: 'lf_ncsu_freshman',
-    mode: 'live',
-    name: 'NCSU > Undergraduate > Freshman Year',
-    defaultNames: ['Freshman Year Winter Break', 'Freshman Year Semester 1', 'Freshman Year Semester 2', 'Freshman Year']
-  },
-  {
-    id: 'lf_ncsu_sophomore',
-    mode: 'live',
-    name: 'NCSU > Undergraduate > Sophomore Year',
-    defaultNames: ['Sophomore Year']
-  },
-  {
-    id: 'lf_ncsu_junior',
-    mode: 'live',
-    name: 'NCSU > Undergraduate > Junior Year',
-    defaultNames: ['Junior Year']
-  },
-  {
-    id: 'lf_ncsu_senior',
-    mode: 'live',
-    name: 'NCSU > Undergraduate > Senior Year',
-    defaultNames: ['Senior Year']
-  },
-  {
-    id: 'lf_ncsu_brent',
-    mode: 'live',
-    name: 'NCSU > Brent Mansion',
-    defaultNames: [
-      'Time Travel Destination: 2016', 'White Liar', 'brent-o-ween playlist',
-      'Chapter Retreat 2025 ⛰️', 'Brent Mansion Background Noise', 'New Brent Playlist'
-    ]
-  },
-  {
-    id: 'lf_dj',
-    mode: 'live',
-    name: 'DJ (All)',
-    defaultNames: [
-      'Feid Set', 'Brent Halloween Playlist', 'Boy Band Beats', 'Set 2', 'Playa Brent Playlist',
-      'Música Pa La Playa', 'DJ Red Dot: Best (Trick)Shots', 'Set 9', 'Set 8', 'Set 7', 'Set 6',
-      'OJA', 'Set 5', 'Set 4', 'Set 3', 'Set 1',
-      'Freshman Se(T)mester 2', 'Sophomore Se(T)mester 1', 'Junior Se(T)mester 2', 'Junior Se(T)mester 1',
-      'Summer Se(T)ssion 2', 'Sophomore Se(T)mester 2', 'Summer Se(T)ssion 1', 'Freshman Se(T)mester 1',
-      'Gig #2: B(OO)rent', 'Gig #1: Playa Brent',
-      'DJ Mixed', 'Set Stoppers', 'Set Starters', 'Spotify Sorted',
-      'Rap/HipHop', 'AfroBeats', 'DJ Singles', 'MusiCasa', 'Perreadditions'
-    ]
-  },
-  {
-    id: 'lf_dj_sets',
-    mode: 'live',
-    name: 'DJ > Sets',
-    defaultNames: [
-      'Feid Set', 'Brent Halloween Playlist', 'Boy Band Beats', 'Set 2', 'Playa Brent Playlist',
-      'Música Pa La Playa', 'DJ Red Dot: Best (Trick)Shots', 'Set 9', 'Set 8', 'Set 7', 'Set 6',
-      'OJA', 'Set 5', 'Set 4', 'Set 3', 'Set 1'
-    ]
-  },
-  {
-    id: 'lf_dj_ncsu_sets',
-    mode: 'live',
-    name: 'DJ > NC State Sets',
-    defaultNames: [
-      'Freshman Se(T)mester 2', 'Sophomore Se(T)mester 1', 'Junior Se(T)mester 2', 'Junior Se(T)mester 1',
-      'Summer Se(T)ssion 2', 'Sophomore Se(T)mester 2', 'Summer Se(T)ssion 1', 'Freshman Se(T)mester 1'
-    ]
-  },
-  {
-    id: 'lf_dj_gig_sets',
-    mode: 'live',
-    name: 'DJ > Gig Sets',
-    defaultNames: ['Gig #2: B(OO)rent', 'Gig #1: Playa Brent']
-  },
-  {
-    id: 'lf_dj_set_tools',
-    mode: 'live',
-    name: 'DJ > Set Tools (All)',
-    defaultNames: [
-      'DJ Mixed', 'Set Stoppers', 'Set Starters', 'Spotify Sorted',
-      'Rap/HipHop', 'AfroBeats', 'DJ Singles', 'MusiCasa', 'Perreadditions'
-    ]
-  },
-  {
-    id: 'lf_dj_singles',
-    mode: 'live',
-    name: 'DJ > Set Tools > DJ Singles',
-    defaultNames: ['Rap/HipHop', 'AfroBeats', 'DJ Singles', 'MusiCasa', 'Perreadditions']
-  },
-  {
-    id: 'lf_times',
-    mode: 'live',
-    name: 'Times (All)',
-    defaultNames: [
-      'Childhood', 'Crunktion', 'Relajo Reunión', 'Rager Rally', "I'm Just a Chill House Party",
-      'Party Time', 'Nightlife', 'Your Top Songs 2021', 'Christmas', 'Tennis',
-      'Your Top Songs 2020', 'Wrestling', 'Quarantine', 'Baseball', 'Camping', 'Summer', 'Graduation'
-    ]
-  },
-  {
-    id: 'lf_times_party',
-    mode: 'live',
-    name: 'Times > Party Times',
-    defaultNames: ['Crunktion', 'Relajo Reunión', 'Rager Rally', "I'm Just a Chill House Party", 'Party Time']
-  },
-  {
-    id: 'lf_archives',
-    mode: 'live',
-    name: 'ARCHIVES- OUT OF COMMISSION (All)',
-    defaultNames: [
-      'The Boys', 'SHPE GALA 2026', 'ALR SPANISH BANGERS', 'Diles', 'HESS 237 Playlist',
-      'Numbers', 'My Wrapped Rewind', 'Your Top Songs 2025', 'Your Top Songs 2024',
-      'Willis Orr', 'Musical Enlightenment'
-    ]
-  },
-  {
-    id: 'lf_archives_collab',
-    mode: 'live',
-    name: 'ARCHIVES > Collaborative Efforts',
-    defaultNames: ['The Boys', 'SHPE GALA 2026', 'ALR SPANISH BANGERS', 'Diles', 'HESS 237 Playlist']
-  }
+  { id: 'lf_locations', mode: 'live', name: 'Locations (All)', defaultNames: ['Florida', 'Carnival', 'Beach', 'Oak Island', 'Topsail Island', 'Kiawah Island', 'Piedmont Triad'] },
+  { id: 'lf_loc_florida', mode: 'live', name: 'Locations > Florida', defaultNames: ['Florida', 'Carnival'] },
+  { id: 'lf_loc_beach', mode: 'live', name: 'Locations > Beach', defaultNames: ['Beach', 'Oak Island', 'Topsail Island', 'Kiawah Island'] },
+  { id: 'lf_loc_downtown', mode: 'live', name: 'Locations > Downtown', defaultNames: ['Piedmont Triad'] },
+  { id: 'lf_cultura', mode: 'live', name: 'Cultura', defaultNames: ['Actual Good Songs', 'Vibe', 'Ball Knowledge Encyclopedia', 'Epic', 'MegaReggaetron', 'Ferda Tailgate', 'Munchie Music', 'Instagram', 'Rock Star Sh*t', 'Car', 'Bass Boosted'] },
+  { id: 'lf_artists', mode: 'live', name: 'Artists', defaultNames: ['Juice 999', 'Polo WRLD', 'Planeta Mio', 'AND WUN', 'The Swift Saver', 'The Night Show: Official Setlist', 'EASTer en Miami', 'Upfall ONG', 'Feid Fiend', 'Consolation Funny Money', 'Myke "Twin" Towers', 'Higher than Standards', 'Club Global', 'Slaughter Gang Initiation Soundtrack', 'Lil Rappers', 'Trust Issues', 'Whole Lotta Music', 'Demboyz', "Chef's Make Out Session", 'Simpler Times', 'Let There be Rap', 'BITCHES LUV ME', 'To Pimp Like Me', 'Juice WRLD - Unreleased & Leaks (2026 Collective)', '360º', 'Postworthy', 'Gone Boating', 'Ski Season', 'Ayo and Teo- Sing and Dance', 'Marco Polo', 'YBN Sh*t', 'Unreleased Juice'] },
+  { id: 'lf_ncsu', mode: 'live', name: 'NCSU (All)', defaultNames: ['Freshman Year Winter Break', 'Freshman Year Semester 1', 'Freshman Year Semester 2', 'Freshman Year', 'Sophomore Year', 'Junior Year', 'Senior Year', 'BONUS: 2026 Summer', 'BONUS: 2024 Summer', 'BONUS: 2025 Summer', 'NCSU', 'Time Travel Destination: 2016', 'White Liar', 'brent-o-ween playlist', 'Chapter Retreat 2025 ⛰️', 'Brent Mansion Background Noise', 'New Brent Playlist'] },
+  { id: 'lf_ncsu_undergrad', mode: 'live', name: 'NCSU > Undergraduate (All)', defaultNames: ['Freshman Year Winter Break', 'Freshman Year Semester 1', 'Freshman Year Semester 2', 'Freshman Year', 'Sophomore Year', 'Junior Year', 'Senior Year', 'BONUS: 2026 Summer', 'BONUS: 2024 Summer', 'BONUS: 2025 Summer', 'NCSU'] },
+  { id: 'lf_ncsu_freshman', mode: 'live', name: 'NCSU > Undergraduate > Freshman Year', defaultNames: ['Freshman Year Winter Break', 'Freshman Year Semester 1', 'Freshman Year Semester 2', 'Freshman Year'] },
+  { id: 'lf_ncsu_sophomore', mode: 'live', name: 'NCSU > Undergraduate > Sophomore Year', defaultNames: ['Sophomore Year'] },
+  { id: 'lf_ncsu_junior', mode: 'live', name: 'NCSU > Undergraduate > Junior Year', defaultNames: ['Junior Year'] },
+  { id: 'lf_ncsu_senior', mode: 'live', name: 'NCSU > Undergraduate > Senior Year', defaultNames: ['Senior Year'] },
+  { id: 'lf_ncsu_brent', mode: 'live', name: 'NCSU > Brent Mansion', defaultNames: ['Time Travel Destination: 2016', 'White Liar', 'brent-o-ween playlist', 'Chapter Retreat 2025 ⛰️', 'Brent Mansion Background Noise', 'New Brent Playlist'] },
+  { id: 'lf_dj', mode: 'live', name: 'DJ (All)', defaultNames: ['Feid Set', 'Brent Halloween Playlist', 'Boy Band Beats', 'Set 2', 'Playa Brent Playlist', 'Música Pa La Playa', 'DJ Red Dot: Best (Trick)Shots', 'Set 9', 'Set 8', 'Set 7', 'Set 6', 'OJA', 'Set 5', 'Set 4', 'Set 3', 'Set 1', 'Freshman Se(T)mester 2', 'Sophomore Se(T)mester 1', 'Junior Se(T)mester 2', 'Junior Se(T)mester 1', 'Summer Se(T)ssion 2', 'Sophomore Se(T)mester 2', 'Summer Se(T)ssion 1', 'Freshman Se(T)mester 1', 'Gig #2: B(OO)rent', 'Gig #1: Playa Brent', 'DJ Mixed', 'Set Stoppers', 'Set Starters', 'Spotify Sorted', 'Rap/HipHop', 'AfroBeats', 'DJ Singles', 'MusiCasa', 'Perreadditions'] },
+  { id: 'lf_dj_sets', mode: 'live', name: 'DJ > Sets', defaultNames: ['Feid Set', 'Brent Halloween Playlist', 'Boy Band Beats', 'Set 2', 'Playa Brent Playlist', 'Música Pa La Playa', 'DJ Red Dot: Best (Trick)Shots', 'Set 9', 'Set 8', 'Set 7', 'Set 6', 'OJA', 'Set 5', 'Set 4', 'Set 3', 'Set 1'] },
+  { id: 'lf_dj_ncsu_sets', mode: 'live', name: 'DJ > NC State Sets', defaultNames: ['Freshman Se(T)mester 2', 'Sophomore Se(T)mester 1', 'Junior Se(T)mester 2', 'Junior Se(T)mester 1', 'Summer Se(T)ssion 2', 'Sophomore Se(T)mester 2', 'Summer Se(T)ssion 1', 'Freshman Se(T)mester 1'] },
+  { id: 'lf_dj_gig_sets', mode: 'live', name: 'DJ > Gig Sets', defaultNames: ['Gig #2: B(OO)rent', 'Gig #1: Playa Brent'] },
+  { id: 'lf_dj_set_tools', mode: 'live', name: 'DJ > Set Tools (All)', defaultNames: ['DJ Mixed', 'Set Stoppers', 'Set Starters', 'Spotify Sorted', 'Rap/HipHop', 'AfroBeats', 'DJ Singles', 'MusiCasa', 'Perreadditions'] },
+  { id: 'lf_dj_singles', mode: 'live', name: 'DJ > Set Tools > DJ Singles', defaultNames: ['Rap/HipHop', 'AfroBeats', 'DJ Singles', 'MusiCasa', 'Perreadditions'] },
+  { id: 'lf_times', mode: 'live', name: 'Times (All)', defaultNames: ['Childhood', 'Crunktion', 'Relajo Reunión', 'Rager Rally', "I'm Just a Chill House Party", 'Party Time', 'Nightlife', 'Your Top Songs 2021', 'Christmas', 'Tennis', 'Your Top Songs 2020', 'Wrestling', 'Quarantine', 'Baseball', 'Camping', 'Summer', 'Graduation'] },
+  { id: 'lf_times_party', mode: 'live', name: 'Times > Party Times', defaultNames: ['Crunktion', 'Relajo Reunión', 'Rager Rally', "I'm Just a Chill House Party", 'Party Time'] },
+  { id: 'lf_archives', mode: 'live', name: 'ARCHIVES- OUT OF COMMISSION (All)', defaultNames: ['The Boys', 'SHPE GALA 2026', 'ALR SPANISH BANGERS', 'Diles', 'HESS 237 Playlist', 'Numbers', 'My Wrapped Rewind', 'Your Top Songs 2025', 'Your Top Songs 2024', 'Willis Orr', 'Musical Enlightenment'] },
+  { id: 'lf_archives_collab', mode: 'live', name: 'ARCHIVES > Collaborative Efforts', defaultNames: ['The Boys', 'SHPE GALA 2026', 'ALR SPANISH BANGERS', 'Diles', 'HESS 237 Playlist'] }
 ];
 
 const state = {
@@ -1588,13 +1468,15 @@ const state = {
   startTrackSummary: '#1 — Beginning of queue',
   trackCache: {},
   pickerTracks: [],
-  pickerFiltered: [],
-  pickerVisibleLimit: 250,
 
   sessions: {},
   activeSessionKey: null,
-  queue: [],
+  baseQueue: [],       // Original top->bottom source order
+  queue: [],           // Active swiping order
   currentIndex: 0,
+  triageOrder: 'top',  // Live in-session order
+  stepDir: 1,          // 1 = Next (forward), -1 = Prev (backward)
+  decidedUris: new Set(),
   unsureTracks: [],
   history: [],
   targetTrackUris: new Set(),
@@ -1917,10 +1799,10 @@ async function getValidAccessToken() {
   return null;
 }
 
-async function spotifyFetch(url, options = {}) {
+async function spotifyFetch(url, options = {}, retries = 3) {
   const token = await getValidAccessToken();
   if (!token) throw new Error('Not authenticated with Spotify.');
-  return fetch(url, {
+  const res = await fetch(url, {
     ...options,
     headers: {
       'Authorization': `Bearer ${token}`,
@@ -1928,9 +1810,15 @@ async function spotifyFetch(url, options = {}) {
       ...(options.headers || {})
     }
   });
+  if (res.status === 429 && retries > 0) {
+    const waitSec = Math.min(10, Number(res.headers.get('Retry-After')) || 2);
+    await new Promise(r => setTimeout(r, waitSec * 1000));
+    return spotifyFetch(url, options, retries - 1);
+  }
+  return res;
 }
 
-/* ---------- Live Spotify Library & 2026 Endpoints ---------- */
+/* ---------- Live Spotify Library & Parallel Paginated Fetching ---------- */
 async function initLiveSpotify() {
   const token = await getValidAccessToken();
   if (!token) {
@@ -2019,56 +1907,84 @@ function parseSpotifyTrack(rawItem, playlistFallbackUrl) {
   };
 }
 
+// Fetches all pages of a Spotify collection quickly in controlled parallel batches of 3
+async function fetchAllPagesParallel(baseUrl, pageSize, fallbackUrl, onProgress) {
+  const firstRes = await spotifyFetch(`${baseUrl}?limit=${pageSize}&offset=0`);
+  if (!firstRes.ok) return { ok: false, status: firstRes.status, tracks: [] };
+  const firstData = await firstRes.json();
+  const total = typeof firstData.total === 'number' ? firstData.total : (firstData.items?.length || 0);
+
+  const pages = [firstData.items || []];
+  let loadedCount = pages[0].length;
+  if (onProgress) onProgress(loadedCount, total);
+
+  const offsets = [];
+  for (let off = pageSize; off < total; off += pageSize) {
+    offsets.push(off);
+  }
+
+  const BATCH_SIZE = 3;
+  for (let i = 0; i < offsets.length; i += BATCH_SIZE) {
+    const chunk = offsets.slice(i, i + BATCH_SIZE);
+    const results = await Promise.all(chunk.map(async (off) => {
+      const r = await spotifyFetch(`${baseUrl}?limit=${pageSize}&offset=${off}`);
+      if (!r.ok) throw new Error(`Spotify error ${r.status} loading tracks`);
+      const d = await r.json();
+      return d.items || [];
+    }));
+    for (const rows of results) {
+      pages.push(rows);
+      loadedCount += rows.length;
+    }
+    if (onProgress) onProgress(Math.min(loadedCount, total), total);
+  }
+
+  const tracks = [];
+  for (const rows of pages) {
+    for (const row of rows) {
+      const parsed = parseSpotifyTrack(row, fallbackUrl);
+      if (parsed) tracks.push(parsed);
+    }
+  }
+  return { ok: true, status: 200, tracks };
+}
+
 async function fetchLivePlaylistTracks(playlistId, playlistUrl, onProgress) {
   if (state.trackCache[playlistId]) {
     return [...state.trackCache[playlistId]];
   }
-  const tracks = [];
-  let endpointBase = `https://api.spotify.com/v1/playlists/${playlistId}/items`;
-  let nextUrl = `${endpointBase}?limit=100`;
-  let triedFallback = false;
-
-  while (nextUrl) {
-    const res = await spotifyFetch(nextUrl);
-    if (!res.ok) {
-      if (!triedFallback && (res.status === 404 || res.status === 405)) {
-        triedFallback = true;
-        nextUrl = `https://api.spotify.com/v1/playlists/${playlistId}/tracks?limit=100`;
-        continue;
-      }
-      throw new Error(`Spotify error ${res.status} loading tracks`);
-    }
-    const data = await res.json();
-    for (const row of (data.items || [])) {
-      const parsed = parseSpotifyTrack(row, playlistUrl);
-      if (parsed) tracks.push(parsed);
-    }
-    if (onProgress) onProgress(tracks.length);
-    nextUrl = data.next;
+  let res = await fetchAllPagesParallel(
+    `https://api.spotify.com/v1/playlists/${playlistId}/items`,
+    100,
+    playlistUrl,
+    onProgress
+  );
+  if (!res.ok && (res.status === 404 || res.status === 405)) {
+    res = await fetchAllPagesParallel(
+      `https://api.spotify.com/v1/playlists/${playlistId}/tracks`,
+      100,
+      playlistUrl,
+      onProgress
+    );
   }
-  state.trackCache[playlistId] = tracks;
-  return [...tracks];
+  if (!res.ok) throw new Error(`Spotify error ${res.status} loading tracks`);
+  state.trackCache[playlistId] = res.tracks;
+  return [...res.tracks];
 }
 
 async function fetchLiveLikedTracks(onProgress) {
   if (state.trackCache['liked_songs']) {
     return [...state.trackCache['liked_songs']];
   }
-  const tracks = [];
-  let nextUrl = 'https://api.spotify.com/v1/me/tracks?limit=50';
-  while (nextUrl) {
-    const res = await spotifyFetch(nextUrl);
-    if (!res.ok) throw new Error(`Spotify error ${res.status} loading Liked Songs`);
-    const data = await res.json();
-    for (const row of (data.items || [])) {
-      const parsed = parseSpotifyTrack(row, 'https://open.spotify.com/collection/tracks');
-      if (parsed) tracks.push(parsed);
-    }
-    if (onProgress) onProgress(tracks.length);
-    nextUrl = data.next;
-  }
-  state.trackCache['liked_songs'] = tracks;
-  return [...tracks];
+  const res = await fetchAllPagesParallel(
+    'https://api.spotify.com/v1/me/tracks',
+    50,
+    'https://open.spotify.com/collection/tracks',
+    onProgress
+  );
+  if (!res.ok) throw new Error(`Spotify error ${res.status} loading Liked Songs`);
+  state.trackCache['liked_songs'] = res.tracks;
+  return [...res.tracks];
 }
 
 async function fetchLiveGenreTracks(genre) {
@@ -2612,7 +2528,7 @@ function updateSelectedTargetUI() {
   }
 }
 
-/* ---------- Starting Song Browser Modal (Infinite Scroll + Load More) ---------- */
+/* ---------- Starting Song Browser Modal (Loads ALL Tracks At Once) ---------- */
 async function openStartingSongPicker() {
   const srcType = $('sourceTypeSelect').value;
   if (srcType === 'genre') {
@@ -2629,9 +2545,10 @@ async function openStartingSongPicker() {
   $('pickerTrackList').innerHTML = '';
   $('pickerTrackList').scrollTop = 0;
   $('pickerLoadingText').classList.remove('hidden');
+  $('pickerLoadingText').textContent = 'Loading all songs...';
   $('pickerOrderHint').textContent = state.readOrder === 'top'
-    ? 'Order: Ascending (Top → Bottom — #1 is top of playlist)'
-    : 'Order: Descending (Bottom → Top — #1 is newest/bottom song)';
+    ? 'Order: Ascending (Top → Bottom — #1 is top of list)'
+    : 'Order: Descending (Bottom → Top — #1 is bottom/oldest song)';
 
   try {
     let rawTracks = [];
@@ -2648,12 +2565,12 @@ async function openStartingSongPicker() {
         const pid = $('sourcePlaylistSelect').value;
         const pl = state.livePlaylists.find(p => p.id === pid);
         if (!pl) throw new Error('Select a valid source playlist first.');
-        rawTracks = await fetchLivePlaylistTracks(pid, pl.url, (count) => {
-          $('pickerLoadingText').textContent = `Loading songs (${count.toLocaleString()} loaded)...`;
+        rawTracks = await fetchLivePlaylistTracks(pid, pl.url, (loaded, total) => {
+          $('pickerLoadingText').textContent = `Loading all songs (${loaded.toLocaleString()} / ${total.toLocaleString()})...`;
         });
       } else {
-        rawTracks = await fetchLiveLikedTracks((count) => {
-          $('pickerLoadingText').textContent = `Loading Liked Songs (${count.toLocaleString()} loaded)...`;
+        rawTracks = await fetchLiveLikedTracks((loaded, total) => {
+          $('pickerLoadingText').textContent = `Loading all Liked Songs (${loaded.toLocaleString()} / ${total.toLocaleString()})...`;
         });
       }
     }
@@ -2661,7 +2578,8 @@ async function openStartingSongPicker() {
     if (state.readOrder === 'bottom') rawTracks.reverse();
     state.pickerTracks = rawTracks;
     $('pickerLoadingText').classList.add('hidden');
-    renderPickerTrackRows(true);
+    $('pickerOrderHint').textContent = `${state.readOrder === 'top' ? 'Ascending (Top → Bottom)' : 'Descending (Bottom → Top)'} · ${rawTracks.length.toLocaleString()} songs loaded`;
+    renderPickerTrackRows();
   } catch (e) {
     $('pickerLoadingText').classList.add('hidden');
     showToast(e.message || 'Could not load tracks.');
@@ -2669,100 +2587,95 @@ async function openStartingSongPicker() {
   }
 }
 
-function createPickerRowElement(item) {
-  const { track, index } = item;
-  const row = document.createElement('button');
-  row.type = 'button';
-  row.className = `picker-track-row ${index === state.startTrackIndex ? 'selected' : ''}`;
-  row.innerHTML = `
-    <span class="picker-num">#${index + 1}</span>
-    <img class="picker-thumb" src="${track.art}" alt="" loading="lazy">
-    <div class="picker-meta">
-      <div class="picker-title">${escapeHtml(track.title)}</div>
-      <div class="picker-artist">${escapeHtml(track.artist)} · ${escapeHtml(track.year)}</div>
-    </div>
-  `;
-  row.addEventListener('click', () => {
-    state.startTrackIndex = index;
-    state.startTrackSummary = `#${index + 1} — ${track.title} (${track.artist})`;
-    $('startSongDisplay').textContent = state.startTrackSummary;
-    if (index > 0) $('resetStartSongBtn').classList.remove('hidden');
-    else $('resetStartSongBtn').classList.add('hidden');
-    $('startSongModal').classList.remove('open');
-    showToast(`Starting at #${index + 1}: ${track.title}`);
+function renderPickerTrackRows() {
+  const list = $('pickerTrackList');
+  const q = $('pickerSearchInput').value.trim().toLowerCase();
+  list.innerHTML = '';
+
+  const matches = [];
+  state.pickerTracks.forEach((t, idx) => {
+    if (!q || t.title.toLowerCase().includes(q) || t.artist.toLowerCase().includes(q)) {
+      matches.push({ track: t, index: idx });
+    }
   });
-  return row;
-}
 
-function renderPickerTrackRows(resetLimit = true) {
-  const list = $('pickerTrackList');
-  if (resetLimit) {
-    const q = $('pickerSearchInput').value.trim().toLowerCase();
-    const matches = [];
-    state.pickerTracks.forEach((t, idx) => {
-      if (!q || t.title.toLowerCase().includes(q) || t.artist.toLowerCase().includes(q)) {
-        matches.push({ track: t, index: idx });
-      }
-    });
-    state.pickerFiltered = matches;
-    state.pickerVisibleLimit = Math.max(250, state.startTrackIndex + 50);
-    list.innerHTML = '';
-
-    if (!matches.length) {
-      list.innerHTML = '<div class="subtext" style="text-align:center;padding:12px 0;">No matching songs found.</div>';
-      return;
-    }
-
-    const initialBatch = matches.slice(0, state.pickerVisibleLimit);
-    const frag = document.createDocumentFragment();
-    for (const item of initialBatch) {
-      frag.appendChild(createPickerRowElement(item));
-    }
-    list.appendChild(frag);
-    updatePickerFooter();
+  if (!matches.length) {
+    list.innerHTML = '<div class="subtext" style="text-align:center;padding:12px 0;">No matching songs found.</div>';
+    return;
   }
-}
 
-function appendMorePickerRows() {
-  const list = $('pickerTrackList');
-  const total = state.pickerFiltered.length;
-  if (state.pickerVisibleLimit >= total) return;
-
-  const oldFooter = document.getElementById('pickerLoadMoreFooter');
-  if (oldFooter) oldFooter.remove();
-
-  const nextLimit = Math.min(total, state.pickerVisibleLimit + 250);
-  const nextBatch = state.pickerFiltered.slice(state.pickerVisibleLimit, nextLimit);
-  state.pickerVisibleLimit = nextLimit;
-
+  // Render all matching songs immediately in a single DocumentFragment
   const frag = document.createDocumentFragment();
-  for (const item of nextBatch) {
-    frag.appendChild(createPickerRowElement(item));
+  for (const item of matches) {
+    const { track, index } = item;
+    const row = document.createElement('button');
+    row.type = 'button';
+    row.className = `picker-track-row ${index === state.startTrackIndex ? 'selected' : ''}`;
+    row.innerHTML = `
+      <span class="picker-num">#${index + 1}</span>
+      <img class="picker-thumb" src="${track.art}" alt="" loading="lazy">
+      <div class="picker-meta">
+        <div class="picker-title">${escapeHtml(track.title)}</div>
+        <div class="picker-artist">${escapeHtml(track.artist)} · ${escapeHtml(track.year)}</div>
+      </div>
+    `;
+    row.addEventListener('click', () => {
+      state.startTrackIndex = index;
+      state.startTrackSummary = `#${index + 1} — ${track.title} (${track.artist})`;
+      $('startSongDisplay').textContent = state.startTrackSummary;
+      if (index > 0) $('resetStartSongBtn').classList.remove('hidden');
+      else $('resetStartSongBtn').classList.add('hidden');
+      $('startSongModal').classList.remove('open');
+      showToast(`Starting at #${index + 1}: ${track.title}`);
+    });
+    frag.appendChild(row);
   }
   list.appendChild(frag);
-  updatePickerFooter();
 }
 
-function updatePickerFooter() {
-  const list = $('pickerTrackList');
-  const existing = document.getElementById('pickerLoadMoreFooter');
-  if (existing) existing.remove();
+/* ---------- In-Session Queue Ordering & Step Direction ---------- */
+function sortTracksByOrder(tracks, orderMode) {
+  const arr = [...tracks];
+  if (orderMode === 'bottom') {
+    arr.reverse();
+  } else if (orderMode === 'shuffle') {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+  } else if (orderMode === 'artist_az') {
+    arr.sort((a, b) => a.artist.localeCompare(b.artist) || a.title.localeCompare(b.title));
+  } else if (orderMode === 'title_az') {
+    arr.sort((a, b) => a.title.localeCompare(b.title));
+  } else if (orderMode === 'year_new') {
+    arr.sort((a, b) => (parseInt(b.year, 10) || 0) - (parseInt(a.year, 10) || 0));
+  } else if (orderMode === 'year_old') {
+    arr.sort((a, b) => (parseInt(a.year, 10) || 9999) - (parseInt(b.year, 10) || 9999));
+  }
+  return arr;
+}
 
-  const total = state.pickerFiltered.length;
-  if (state.pickerVisibleLimit < total) {
-    const footer = document.createElement('div');
-    footer.id = 'pickerLoadMoreFooter';
-    footer.style.display = 'flex';
-    footer.style.flexDirection = 'column';
-    footer.style.alignItems = 'center';
-    footer.style.gap = '6px';
-    footer.style.padding = '8px 0';
-    footer.innerHTML = `
-      <span class="subtext">Showing ${state.pickerVisibleLimit.toLocaleString()} of ${total.toLocaleString()} songs</span>
-      <button type="button" class="btn btn-secondary btn-sm">Load Next 250 Songs</button>
-    `;
-    footer.querySelector('button').addEventListener('click', appendMorePickerRows);
-    list.appendChild(footer);
+function applyInSessionOrderChange(newOrder) {
+  state.triageOrder = newOrder;
+  const remaining = state.baseQueue.filter(t => !state.decidedUris.has(t.uri));
+  const pool = remaining.length ? remaining : [...state.baseQueue];
+  state.queue = sortTracksByOrder(pool, newOrder);
+  state.currentIndex = state.stepDir === -1 ? Math.max(0, state.queue.length - 1) : 0;
+  persistActiveSession();
+  renderCurrentCard();
+
+  const label = $('triageOrderSelect').selectedOptions[0]?.textContent || newOrder;
+  showToast(`Switched to ${label}`);
+}
+
+function updateStepDirUI() {
+  const btn = $('triageStepDirBtn');
+  if (state.stepDir === 1) {
+    btn.textContent = 'Swipe: ↓ Next';
+    btn.classList.remove('reverse');
+  } else {
+    btn.textContent = 'Swipe: ↑ Prev';
+    btn.classList.add('reverse');
   }
 }
 
@@ -2911,9 +2824,15 @@ async function launchFromSession(sessionKey, opts = {}) {
   state.activeSessionKey = sessionKey;
   state.selectedTargetIds = new Set(sess.targetIds);
   state.readOrder = sess.readOrder || 'top';
+  state.triageOrder = state.readOrder;
+  state.stepDir = 1;
+  state.decidedUris = new Set();
   state.sourceMeta = { name: sess.sourceName, url: sess.sourceUrl };
   state.history = [];
   state.reviewingUnsureOnly = Boolean(opts.unsureOnly);
+
+  $('triageOrderSelect').value = state.triageOrder;
+  updateStepDirUI();
 
   $('setupView').classList.add('hidden');
   $('liveSetupCard').classList.add('hidden');
@@ -2937,9 +2856,11 @@ async function launchFromSession(sessionKey, opts = {}) {
     }
 
     if (opts.unsureOnly) {
-      state.queue = [...(sess.unsureTracks || [])];
+      state.baseQueue = [...(sess.unsureTracks || [])];
+      state.queue = [...state.baseQueue];
       state.currentIndex = 0;
       state.unsureTracks = [];
+      $('triageOrderSelect').value = 'top';
     } else {
       let loadedTracks = [];
       if (state.mode === 'demo') {
@@ -2955,12 +2876,12 @@ async function launchFromSession(sessionKey, opts = {}) {
         }
       } else {
         if (sess.srcType === 'playlist') {
-          loadedTracks = await fetchLivePlaylistTracks(sess.sourceId, sess.sourceUrl, (c) => {
-            $('loadingStatusText').textContent = `Loaded ${c.toLocaleString()} tracks...`;
+          loadedTracks = await fetchLivePlaylistTracks(sess.sourceId, sess.sourceUrl, (c, total) => {
+            $('loadingStatusText').textContent = `Loaded ${c.toLocaleString()} / ${total.toLocaleString()} tracks...`;
           });
         } else if (sess.srcType === 'liked') {
-          loadedTracks = await fetchLiveLikedTracks((c) => {
-            $('loadingStatusText').textContent = `Loaded ${c.toLocaleString()} Liked Songs...`;
+          loadedTracks = await fetchLiveLikedTracks((c, total) => {
+            $('loadingStatusText').textContent = `Loaded ${c.toLocaleString()} / ${total.toLocaleString()} Liked Songs...`;
           });
         } else {
           const g = sess.sourceId.replace('genre:', '');
@@ -2968,12 +2889,12 @@ async function launchFromSession(sessionKey, opts = {}) {
         }
       }
 
-      if (sess.readOrder === 'bottom') loadedTracks.reverse();
-      state.queue = loadedTracks;
-      sess.totalTracks = loadedTracks.length;
+      state.baseQueue = [...loadedTracks];
+      state.queue = sortTracksByOrder(state.baseQueue, state.triageOrder);
+      sess.totalTracks = state.queue.length;
 
       if (opts.restart) {
-        const startIdx = Math.min(opts.customStartIndex || 0, Math.max(0, loadedTracks.length - 1));
+        const startIdx = Math.min(opts.customStartIndex || 0, Math.max(0, state.queue.length - 1));
         sess.currentIndex = startIdx;
         sess.unsureTracks = [];
       }
@@ -2996,7 +2917,7 @@ function renderCurrentCard() {
   const total = state.queue.length;
   $('unsureCounterBadge').textContent = `${state.unsureTracks.length} Unsure`;
 
-  if (state.currentIndex >= total) {
+  if (state.currentIndex >= total || state.currentIndex < 0) {
     stopAudioEngine();
     showPassCompleteScreen();
     return;
@@ -3004,7 +2925,10 @@ function renderCurrentCard() {
 
   const track = state.queue[state.currentIndex];
   $('progressCounterText').textContent = `Song ${state.currentIndex + 1} of ${total}`;
-  $('progressBarFill').style.width = `${Math.round((state.currentIndex / Math.max(1, total)) * 100)}%`;
+  const pct = state.stepDir === 1
+    ? Math.round((state.currentIndex / Math.max(1, total)) * 100)
+    : Math.round(((total - 1 - state.currentIndex) / Math.max(1, total)) * 100);
+  $('progressBarFill').style.width = `${pct}%`;
 
   const card = $('swipeCard');
   card.style.transform = 'translate(0px, 0px) rotate(0deg)';
@@ -3027,7 +2951,7 @@ function renderCurrentCard() {
 
 /* ---------- Decisions, Duplicate Check & Universal Undo ---------- */
 async function handleDecision(action, bypassDupCheck = false) {
-  if (state.currentIndex >= state.queue.length) return;
+  if (state.currentIndex >= state.queue.length || state.currentIndex < 0) return;
   const track = state.queue[state.currentIndex];
   const targetIds = [...state.selectedTargetIds];
 
@@ -3071,6 +2995,7 @@ async function handleDecision(action, bypassDupCheck = false) {
     showToast('Moved to Unsure pile');
   }
 
+  state.decidedUris.add(track.uri);
   state.history.push({
     index: state.currentIndex,
     action,
@@ -3078,7 +3003,7 @@ async function handleDecision(action, bypassDupCheck = false) {
     targetIds
   });
 
-  state.currentIndex += 1;
+  state.currentIndex += state.stepDir;
   persistActiveSession();
   state.cardAdvanceTimer = setTimeout(renderCurrentCard, 130);
 }
@@ -3090,6 +3015,8 @@ async function undoLastDecision() {
   }
   clearTimeout(state.cardAdvanceTimer);
   const last = state.history.pop();
+  state.decidedUris.delete(last.track.uri);
+
   if (last.action === 'add') {
     if (state.mode === 'demo') {
       for (const tid of last.targetIds) {
@@ -3109,7 +3036,7 @@ async function undoLastDecision() {
     state.unsureTracks = state.unsureTracks.filter(t => t.uri !== last.track.uri);
   }
 
-  state.currentIndex = last.index;
+  state.currentIndex = Math.max(0, Math.min(last.index, state.queue.length - 1));
   persistActiveSession();
   renderCurrentCard();
   showToast(`Undid: ${last.track.title}`);
@@ -3119,10 +3046,12 @@ function persistActiveSession() {
   const sess = state.sessions[state.activeSessionKey];
   if (!sess) return;
   if (state.reviewingUnsureOnly) {
-    const remaining = state.queue.slice(state.currentIndex);
+    const remaining = state.stepDir === 1
+      ? state.queue.slice(Math.max(0, state.currentIndex))
+      : state.queue.slice(0, Math.max(0, state.currentIndex + 1));
     sess.unsureTracks = [...state.unsureTracks, ...remaining];
   } else {
-    sess.currentIndex = state.currentIndex;
+    sess.currentIndex = state.currentIndex < 0 ? state.queue.length : state.currentIndex;
     sess.unsureTracks = [...state.unsureTracks];
   }
   saveSessions();
@@ -3335,6 +3264,18 @@ function initApp() {
   $('targetFolderFilter').addEventListener('change', renderLibrarySelectors);
   $('targetPlaylistSort').addEventListener('change', renderLibrarySelectors);
 
+  // In-Session Order & Step Direction controls
+  $('triageOrderSelect').addEventListener('change', (e) => {
+    e.currentTarget.blur();
+    applyInSessionOrderChange(e.target.value);
+  });
+  $('triageStepDirBtn').addEventListener('click', (e) => {
+    e.currentTarget.blur();
+    state.stepDir = state.stepDir === 1 ? -1 : 1;
+    updateStepDirUI();
+    showToast(state.stepDir === 1 ? 'Swipes now move forward (Next)' : 'Swipes now move backward (Previous)');
+  });
+
   // Folder Modal events
   $('folderModalBtn').addEventListener('click', openFolderModal);
   $('openFoldersFromSrcBtn').addEventListener('click', openFolderModal);
@@ -3404,13 +3345,7 @@ function initApp() {
     showToast('Reset to #1');
   });
   $('closeStartPickerBtn').addEventListener('click', () => $('startSongModal').classList.remove('open'));
-  $('pickerSearchInput').addEventListener('input', () => renderPickerTrackRows(true));
-  $('pickerTrackList').addEventListener('scroll', (e) => {
-    const el = e.target;
-    if (el.scrollTop + el.clientHeight >= el.scrollHeight - 120) {
-      appendMorePickerRows();
-    }
-  });
+  $('pickerSearchInput').addEventListener('input', renderPickerTrackRows);
 
   // Hover & click popover for "X selected" destination pill
   const selWrap = $('selectedTargetWrap');
