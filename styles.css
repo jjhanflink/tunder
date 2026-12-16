@@ -1065,4 +1065,43 @@ footer {
   line-height: 1.4;
 }
 
+/* Workflow Tabs (Sort vs Playlist Review) */
+.workflow-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 6px;
+}
+
+.workflow-tab {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.84rem;
+  font-weight: 700;
+  padding: 10px 12px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: 0.15s;
+}
+
+.workflow-tab:hover {
+  color: var(--text);
+}
+
+.workflow-tab.active {
+  background: var(--green-dim);
+  border-color: rgba(29, 185, 84, 0.45);
+  color: var(--text);
+}
+
+.workflow-tab.active.review-tab {
+  background: var(--red-dim);
+  border-color: rgba(255, 77, 109, 0.45);
+  color: var(--text);
+}
+
 .hidden { display: none !important; }
