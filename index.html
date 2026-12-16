@@ -69,13 +69,21 @@
 
     <!-- Main Setup View (Stage 1 & Stage 2) -->
     <main id="setupView" style="display:flex;flex-direction:column;gap:14px;">
+      <!-- Workflow Switcher: Sort Playlists vs Playlist Review -->
+      <div class="workflow-tabs" role="tablist" aria-label="Tunder Mode">
+        <button id="tabSortBtn" class="workflow-tab active" type="button">⚡ Sort &amp; Organize</button>
+        <button id="tabReviewBtn" class="workflow-tab review-tab" type="button">🧹 Playlist Review</button>
+      </div>
+
       <section class="card-panel">
         <div class="panel-title">
-          <span>1. Choose Source</span>
+          <span id="sourceSectionTitle">1. Choose Source</span>
           <button id="openFoldersFromSrcBtn" class="icon-pill" type="button" style="font-size:0.72rem;padding:4px 9px;">📁 Manage Folders</button>
         </div>
 
-        <div>
+        <p id="reviewIntroText" class="subtext hidden">Audit an existing playlist track-by-track: swipe right (<strong>→</strong>) to keep a song, or swipe left (<strong>←</strong>) to remove it from that playlist.</p>
+
+        <div id="sourceTypeFieldWrap">
           <label class="field-label" for="sourceTypeSelect">Source Type</label>
           <select id="sourceTypeSelect">
             <option value="playlist">My Playlist (e.g. Ya Boiii Wit Dat Variety)</option>
@@ -85,8 +93,8 @@
         </div>
 
         <div id="sourcePlaylistWrap" class="filter-bar">
-          <label class="field-label" for="sourcePlaylistSelect" style="margin-bottom:0;">Source Playlist</label>
-          <input id="sourcePlaylistSearch" type="text" placeholder="Search source playlists (e.g. Freshman Year)...">
+          <label id="sourcePlaylistLabel" class="field-label" for="sourcePlaylistSelect" style="margin-bottom:0;">Source Playlist</label>
+          <input id="sourcePlaylistSearch" type="text" placeholder="Search playlists (e.g. Freshman Year)...">
           <div class="filter-row-2">
             <select id="sourceFolderFilter" aria-label="Filter source by folder">
               <option value="all">Folder: All</option>
@@ -147,9 +155,14 @@
             </div>
           </div>
         </div>
+
+        <div id="reviewStartWrap" class="hidden" style="display:flex;flex-direction:column;gap:8px;">
+          <div id="reviewSetupError" class="subtext hidden" style="color:var(--red);font-weight:600;"></div>
+          <button id="startReviewBtn" class="btn btn-primary" type="button">Start Playlist Review →</button>
+        </div>
       </section>
 
-      <section class="card-panel">
+      <section id="destinationCard" class="card-panel">
         <div class="panel-title">
           <span>2. Choose Destination Playlist(s)</span>
           <div class="selected-wrap" id="selectedTargetWrap">
@@ -195,7 +208,7 @@
       <!-- Saved Sessions (3-State Dashboard) -->
       <section class="card-panel">
         <div class="panel-title">
-          <span>Saved Sessions &amp; Unsure Piles</span>
+          <span id="sessionsPanelTitle">Saved Sessions &amp; Unsure Piles</span>
           <span id="syncIndicator" class="subtext">Local Saved</span>
         </div>
         <div id="sessionsList" style="display:flex;flex-direction:column;gap:8px;"></div>
@@ -367,15 +380,15 @@
       </div>
 
       <div id="tutSlide0">
-        <h3 style="font-size:1rem;margin-bottom:6px;">1. Pick Source, Order &amp; Starting Song</h3>
-        <p class="subtext">Search, sort, or filter playlists by folder. Toggle Ascending (Top → Bottom) or Descending (Bottom → Top), optionally pick any starting track, and check one or more destination playlists.</p>
+        <h3 style="font-size:1rem;margin-bottom:6px;">1. Sort Playlists or Review &amp; Clean Up</h3>
+        <p class="subtext">Use <strong>Sort &amp; Organize</strong> to route tracks into destination playlists, or switch to <strong>Playlist Review</strong> to audit any single playlist from start to finish.</p>
       </div>
 
       <div id="tutSlide1" class="hidden">
         <h3 style="font-size:1rem;margin-bottom:8px;">2. Swipe or Use Keyboard Shortcuts</h3>
         <div class="shortcut-list">
-          <div class="shortcut-row"><span><strong>Swipe Right</strong> — Add to target(s)</span><span class="kbd">(Right Arrow →)</span></div>
-          <div class="shortcut-row"><span><strong>Swipe Left</strong> — Skip (never deletes)</span><span class="kbd">(Left Arrow ←)</span></div>
+          <div class="shortcut-row"><span><strong>Swipe Right</strong> — Add (or Keep in Review)</span><span class="kbd">(Right Arrow →)</span></div>
+          <div class="shortcut-row"><span><strong>Swipe Left</strong> — Skip (or Delete in Review)</span><span class="kbd">(Left Arrow ←)</span></div>
           <div class="shortcut-row"><span><strong>Swipe Up</strong> — Send to Unsure pile</span><span class="kbd">(Up Arrow ↑)</span></div>
           <div class="shortcut-row"><span><strong>Play / Pause</strong></span><span class="kbd">(Spacebar)</span></div>
           <div class="shortcut-row"><span><strong>Universal Undo</strong></span><span class="kbd">(Ctrl+Z / Cmd+Z)</span></div>
