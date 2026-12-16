@@ -45,6 +45,7 @@ const INITIAL_LIVE_FOLDERS = [
     mode: 'live',
     name: 'NCSU (All)',
     defaultNames: [
+      'NC State Pregame',
       'Freshman Year', 'Freshman Year Semester 1', 'Freshman Year Semester 2', 'Freshman Year Winter Break',
       'Sophomore Year', 'Sophomore Year Semester 1', 'Sophomore Year Semester 2', 'Sophomore Year Winter Break',
       'Junior Year', 'Junior Year Semester 1', 'Junior Year Semester 2', 'Junior Year Winter Break',
@@ -85,6 +86,9 @@ const INITIAL_LIVE_FOLDERS = [
 
 const state = {
   mode: 'demo',
+  workflow: 'sort',         // 'sort' | 'review'
+  activeWorkflow: 'sort',   // workflow of currently running session
+  activeSourceId: '',
   clientId: '',
   token: null,
   user: null,
@@ -167,6 +171,43 @@ function escapeHtml(str) {
   return String(str).replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
 }
 
+/* ---------- Workflow Switcher (Sort vs Playlist Review) ---------- */
+function setWorkflow(wf) {
+  state.workflow = wf;
+  const isReview = wf === 'review';
+
+  $('tabSortBtn').classList.toggle('active', !isReview);
+  $('tabReviewBtn').classList.toggle('active', isReview);
+
+  $('sourceSectionTitle').textContent = isReview ? 'Choose Playlist to Review' : '1. Choose Source';
+  $('reviewIntroText').classList.toggle('hidden', !isReview);
+  $('sourceTypeFieldWrap').classList.toggle('hidden', isReview);
+  $('sourcePlaylistLabel').textContent = isReview ? 'Playlist to Audit' : 'Source Playlist';
+  $('reviewStartWrap').classList.toggle('hidden', !isReview);
+  $('destinationCard').classList.toggle('hidden', isReview);
+  $('sessionsPanelTitle').textContent = isReview ? 'Saved Reviews & Unsure Piles' : 'Saved Sessions & Unsure Piles';
+
+  if (isReview) {
+    $('sourceTypeSelect').value = 'playlist';
+    $('sourcePlaylistWrap').classList.remove('hidden');
+    $('sourceGenreWrap').classList.add('hidden');
+    $('startSongSection').classList.remove('hidden');
+  }
+
+  $('setupError').classList.add('hidden');
+  $('reviewSetupError').classList.add('hidden');
+  resetStartingPosition();
+  renderSessionsList();
+}
+
+function syncTriageActionLabels() {
+  const isReview = state.activeWorkflow === 'review';
+  $('stampAdd').textContent = isReview ? 'KEEP' : 'ADD';
+  $('stampSkip').textContent = isReview ? 'DELETE' : 'SKIP';
+  $('btnAdd').textContent = isReview ? 'Keep →' : 'Add →';
+  $('btnSkip').textContent = isReview ? '← Delete' : '← Skip';
+}
+
 /* ---------- Storage & Cloud Sync ---------- */
 function ensureSeedFolders() {
   let changed = false;
@@ -232,6 +273,18 @@ function hydrateSeedFoldersWithLivePlaylists() {
       updated = true;
     }
   }
+
+  if (state.folders.lf_ncsu) {
+    const ncsuSet = new Set(state.folders.lf_ncsu.playlistIds || []);
+    for (const p of state.livePlaylists) {
+      if (/\b(ncsu|nc state)\b/i.test(p.name) && !ncsuSet.has(p.id)) {
+        ncsuSet.add(p.id);
+        updated = true;
+      }
+    }
+    state.folders.lf_ncsu.playlistIds = [...ncsuSet];
+  }
+
   if (updated) {
     try { localStorage.setItem('tunder_folders_v2', JSON.stringify(state.folders)); } catch (e) {}
   }
@@ -682,16 +735,19 @@ async function fetchLiveGenreTracks(genre, onProgress) {
   return tracks;
 }
 
-async function addTrackToSpotifyPlaylists(trackUri, targetIds) {
+async function addTrackToSpotifyPlaylists(trackUri, targetIds, position = null) {
   for (const pid of targetIds) {
+    const payload = { uris: [trackUri] };
+    if (typeof position === 'number' && position >= 0) payload.position = position;
+
     let res = await spotifyFetch(`https://api.spotify.com/v1/playlists/${pid}/items`, {
       method: 'POST',
-      body: JSON.stringify({ uris: [trackUri] })
+      body: JSON.stringify(payload)
     });
     if (!res.ok && (res.status === 404 || res.status === 405)) {
       res = await spotifyFetch(`https://api.spotify.com/v1/playlists/${pid}/tracks`, {
         method: 'POST',
-        body: JSON.stringify({ uris: [trackUri] })
+        body: JSON.stringify(payload)
       });
     }
     if (!res.ok) {
@@ -717,11 +773,13 @@ async function removeTrackFromSpotifyPlaylists(trackUri, targetIds) {
         body: JSON.stringify({ tracks: [{ uri: trackUri }] })
       });
     }
-    if (res.ok) {
-      const pl = state.livePlaylists.find(p => p.id === pid);
-      if (pl && pl.total > 0) pl.total -= 1;
-      delete state.trackCache[pid];
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      throw new Error(errData.error?.message || `Failed to remove track (${res.status})`);
     }
+    const pl = state.livePlaylists.find(p => p.id === pid);
+    if (pl && pl.total > 0) pl.total -= 1;
+    delete state.trackCache[pid];
   }
   renderLibrarySelectors();
 }
@@ -1242,7 +1300,7 @@ function updateSelectedTargetUI() {
 
 /* ---------- Starting Song Browser Modal (Loads ALL Tracks At Once) ---------- */
 async function openStartingSongPicker() {
-  const srcType = $('sourceTypeSelect').value;
+  const srcType = state.workflow === 'review' ? 'playlist' : $('sourceTypeSelect').value;
   if (srcType === 'genre') {
     showToast('Starting song picker applies to Playlists and Liked Songs.');
     return;
@@ -1393,10 +1451,14 @@ function updateStepDirUI() {
 function renderSessionsList() {
   const list = $('sessionsList');
   list.innerHTML = '';
-  const entries = Object.entries(state.sessions).filter(([, s]) => s.mode === state.mode);
+  const entries = Object.entries(state.sessions).filter(([, s]) =>
+    s.mode === state.mode && (s.workflow || 'sort') === state.workflow
+  );
 
   if (!entries.length) {
-    list.innerHTML = '<div class="subtext">No saved sessions yet in this mode. Start sorting a playlist above!</div>';
+    list.innerHTML = state.workflow === 'review'
+      ? '<div class="subtext">No saved playlist reviews yet in this mode. Pick a playlist above to audit it!</div>'
+      : '<div class="subtext">No saved sessions yet in this mode. Start sorting a playlist above!</div>';
     return;
   }
 
@@ -1406,6 +1468,11 @@ function renderSessionsList() {
     const unsureCount = (sess.unsureTracks || []).length;
     const isPassDone = total > 0 && idx >= total;
     const isFinished = isPassDone && unsureCount === 0;
+    const isReview = (sess.workflow || 'sort') === 'review';
+
+    const routeText = isReview
+      ? `${escapeHtml(sess.sourceName)} · Playlist Review`
+      : `${escapeHtml(sess.sourceName)} → ${escapeHtml(sess.targetNames.join(', '))}`;
 
     let badgeHtml = '';
     let actionHtml = '';
@@ -1436,7 +1503,7 @@ function renderSessionsList() {
     row.className = 'session-item';
     row.innerHTML = `
       <div class="session-top">
-        <div class="session-route">${escapeHtml(sess.sourceName)} → ${escapeHtml(sess.targetNames.join(', '))}</div>
+        <div class="session-route">${routeText}</div>
         ${badgeHtml}
       </div>
       <div class="row-gap" style="flex-wrap:wrap;">${actionHtml}</div>
@@ -1464,7 +1531,7 @@ function renderSessionsList() {
   });
 }
 
-/* ---------- Starting & Running a Triage Session ---------- */
+/* ---------- Starting & Running a Sort or Review Session ---------- */
 async function startNewSession() {
   const errEl = $('setupError');
   errEl.classList.add('hidden');
@@ -1508,11 +1575,12 @@ async function startNewSession() {
   }
 
   const targetNames = targetIds.map(id => getActivePlaylists().find(p => p.id === id)?.name || id);
-  const sessionKey = `${state.mode}::${sourceId}::${targetIds.slice().sort().join(',')}::${state.readOrder}`;
+  const sessionKey = `${state.mode}::sort::${sourceId}::${targetIds.slice().sort().join(',')}::${state.readOrder}`;
   const chosenStartIdx = srcType === 'genre' ? 0 : state.startTrackIndex;
 
   state.sessions[sessionKey] = {
     mode: state.mode,
+    workflow: 'sort',
     srcType,
     sourceId,
     sourceName,
@@ -1528,12 +1596,53 @@ async function startNewSession() {
   await launchFromSession(sessionKey, { restart: true, customStartIndex: chosenStartIdx });
 }
 
+async function startReviewSession() {
+  const errEl = $('reviewSetupError');
+  errEl.classList.add('hidden');
+
+  if (state.mode === 'live' && !state.token) {
+    errEl.textContent = 'Connect your Spotify account above first.';
+    errEl.classList.remove('hidden');
+    return;
+  }
+
+  const sourceId = $('sourcePlaylistSelect').value;
+  const pl = getActivePlaylists().find(p => p.id === sourceId);
+  if (!pl) {
+    errEl.textContent = 'Please select a valid playlist to review.';
+    errEl.classList.remove('hidden');
+    return;
+  }
+
+  const sessionKey = `${state.mode}::review::${sourceId}::${state.readOrder}`;
+  const chosenStartIdx = state.startTrackIndex;
+
+  state.sessions[sessionKey] = {
+    mode: state.mode,
+    workflow: 'review',
+    srcType: 'playlist',
+    sourceId,
+    sourceName: pl.name,
+    sourceUrl: pl.url,
+    targetIds: [],
+    targetNames: [],
+    readOrder: state.readOrder,
+    currentIndex: chosenStartIdx,
+    totalTracks: 0,
+    unsureTracks: []
+  };
+
+  await launchFromSession(sessionKey, { restart: true, customStartIndex: chosenStartIdx });
+}
+
 async function launchFromSession(sessionKey, opts = {}) {
   const sess = state.sessions[sessionKey];
   if (!sess) return;
 
   state.activeSessionKey = sessionKey;
-  state.selectedTargetIds = new Set(sess.targetIds);
+  state.activeWorkflow = sess.workflow || 'sort';
+  state.activeSourceId = sess.sourceId;
+  state.selectedTargetIds = new Set(sess.targetIds || []);
   state.readOrder = sess.readOrder || 'top';
   state.triageOrder = state.readOrder;
   state.stepDir = 1;
@@ -1542,6 +1651,7 @@ async function launchFromSession(sessionKey, opts = {}) {
   state.history = [];
   state.reviewingUnsureOnly = Boolean(opts.unsureOnly);
 
+  syncTriageActionLabels();
   $('triageOrderSelect').value = state.triageOrder;
   updateStepDirUI();
 
@@ -1554,15 +1664,17 @@ async function launchFromSession(sessionKey, opts = {}) {
 
   try {
     state.targetTrackUris = new Set();
-    if (state.mode === 'demo') {
-      for (const tid of sess.targetIds) {
-        const pl = state.demoPlaylists.find(p => p.id === tid);
-        (pl?.tracks || []).forEach(t => state.targetTrackUris.add(t.uri));
-      }
-    } else {
-      for (const tid of sess.targetIds) {
-        const existing = await fetchLivePlaylistTracks(tid, '').catch(() => []);
-        existing.forEach(t => state.targetTrackUris.add(t.uri));
+    if (state.activeWorkflow === 'sort') {
+      if (state.mode === 'demo') {
+        for (const tid of sess.targetIds) {
+          const pl = state.demoPlaylists.find(p => p.id === tid);
+          (pl?.tracks || []).forEach(t => state.targetTrackUris.add(t.uri));
+        }
+      } else {
+        for (const tid of sess.targetIds) {
+          const existing = await fetchLivePlaylistTracks(tid, '').catch(() => []);
+          existing.forEach(t => state.targetTrackUris.add(t.uri));
+        }
       }
     }
 
@@ -1600,6 +1712,10 @@ async function launchFromSession(sessionKey, opts = {}) {
             $('loadingStatusText').textContent = `Loaded ${c} / ${total} "${g}" tracks...`;
           });
         }
+      }
+
+      if (!loadedTracks.length) {
+        throw new Error('This playlist has 0 tracks to review.');
       }
 
       state.baseQueue = [...loadedTracks];
@@ -1648,7 +1764,8 @@ function renderCurrentCard() {
   card.style.opacity = '1';
   resetSwipeVisuals();
 
-  $('cardSourceLink').textContent = `Source: ${state.sourceMeta.name}`;
+  const prefix = state.activeWorkflow === 'review' ? 'Reviewing' : 'Source';
+  $('cardSourceLink').textContent = `${prefix}: ${state.sourceMeta.name}`;
   $('cardSourceLink').href = state.sourceMeta.url || 'https://open.spotify.com';
   $('cardCoverImg').src = track.art;
   $('cardTrackTitle').textContent = track.title;
@@ -1666,9 +1783,10 @@ function renderCurrentCard() {
 async function handleDecision(action, bypassDupCheck = false) {
   if (state.currentIndex >= state.queue.length || state.currentIndex < 0) return;
   const track = state.queue[state.currentIndex];
+  const isReview = state.activeWorkflow === 'review';
   const targetIds = [...state.selectedTargetIds];
 
-  if (action === 'add' && !bypassDupCheck && state.targetTrackUris.has(track.uri)) {
+  if (!isReview && action === 'add' && !bypassDupCheck && state.targetTrackUris.has(track.uri)) {
     state.pendingDupTrack = track;
     const names = targetIds.map(id => getActivePlaylists().find(p => p.id === id)?.name || 'Playlist').join(', ');
     $('dupSongName').textContent = track.title;
@@ -1680,36 +1798,72 @@ async function handleDecision(action, bypassDupCheck = false) {
   clearTimeout(state.cardAdvanceTimer);
   animateCardOut(action);
 
-  if (action === 'add') {
-    try {
-      if (state.mode === 'demo') {
-        for (const tid of targetIds) {
-          const pl = state.demoPlaylists.find(p => p.id === tid);
+  let removedIndex = -1;
+
+  if (isReview) {
+    if (action === 'add') {
+      showToast(`Kept "${track.title}"`);
+    } else if (action === 'skip') {
+      try {
+        if (state.mode === 'demo') {
+          const pl = state.demoPlaylists.find(p => p.id === state.activeSourceId);
           if (pl) {
-            pl.tracks.push(track);
+            removedIndex = pl.tracks.findIndex(t => t.uri === track.uri);
+            if (removedIndex !== -1) pl.tracks.splice(removedIndex, 1);
             pl.total = pl.tracks.length;
           }
+          renderLibrarySelectors();
+        } else {
+          removedIndex = state.baseQueue.findIndex(t => t.uri === track.uri);
+          await removeTrackFromSpotifyPlaylists(track.uri, [state.activeSourceId]);
         }
-        renderLibrarySelectors();
-      } else {
-        await addTrackToSpotifyPlaylists(track.uri, targetIds);
+        showToast(`Deleted "${track.title}" from playlist`);
+      } catch (e) {
+        showToast(e.message || 'Error removing song from playlist.');
+        renderCurrentCard();
+        return;
       }
-      state.targetTrackUris.add(track.uri);
-      showToast(`Added "${track.title}"`);
-    } catch (e) {
-      showToast(e.message || 'Error adding song to Spotify.');
-      renderCurrentCard();
-      return;
+    } else if (action === 'unsure') {
+      if (!state.unsureTracks.some(t => t.uri === track.uri)) {
+        state.unsureTracks.push(track);
+      }
+      showToast('Moved to Unsure pile');
     }
-  } else if (action === 'unsure') {
-    if (!state.unsureTracks.some(t => t.uri === track.uri)) {
-      state.unsureTracks.push(track);
+  } else {
+    if (action === 'add') {
+      try {
+        if (state.mode === 'demo') {
+          for (const tid of targetIds) {
+            const pl = state.demoPlaylists.find(p => p.id === tid);
+            if (pl) {
+              pl.tracks.push(track);
+              pl.total = pl.tracks.length;
+            }
+          }
+          renderLibrarySelectors();
+        } else {
+          await addTrackToSpotifyPlaylists(track.uri, targetIds);
+        }
+        state.targetTrackUris.add(track.uri);
+        showToast(`Added "${track.title}"`);
+      } catch (e) {
+        showToast(e.message || 'Error adding song to Spotify.');
+        renderCurrentCard();
+        return;
+      }
+    } else if (action === 'unsure') {
+      if (!state.unsureTracks.some(t => t.uri === track.uri)) {
+        state.unsureTracks.push(track);
+      }
+      showToast('Moved to Unsure pile');
     }
-    showToast('Moved to Unsure pile');
   }
 
   state.decidedUris.add(track.uri);
   state.history.push({
+    workflow: state.activeWorkflow,
+    sourceId: state.activeSourceId,
+    removedIndex,
     index: state.currentIndex,
     action,
     track,
@@ -1730,23 +1884,45 @@ async function undoLastDecision() {
   const last = state.history.pop();
   state.decidedUris.delete(last.track.uri);
 
-  if (last.action === 'add') {
-    if (state.mode === 'demo') {
-      for (const tid of last.targetIds) {
-        const pl = state.demoPlaylists.find(p => p.id === tid);
-        if (pl) {
-          const pos = pl.tracks.findIndex(t => t.uri === last.track.uri);
-          if (pos !== -1) pl.tracks.splice(pos, 1);
-          pl.total = pl.tracks.length;
+  if (last.workflow === 'review') {
+    if (last.action === 'skip') {
+      try {
+        if (state.mode === 'demo') {
+          const pl = state.demoPlaylists.find(p => p.id === last.sourceId);
+          if (pl) {
+            const pos = last.removedIndex >= 0 ? Math.min(last.removedIndex, pl.tracks.length) : pl.tracks.length;
+            pl.tracks.splice(pos, 0, last.track);
+            pl.total = pl.tracks.length;
+          }
+          renderLibrarySelectors();
+        } else {
+          await addTrackToSpotifyPlaylists(last.track.uri, [last.sourceId], last.removedIndex >= 0 ? last.removedIndex : null);
         }
+      } catch (e) {
+        showToast(e.message || 'Could not restore deleted song.');
       }
-      renderLibrarySelectors();
-    } else {
-      await removeTrackFromSpotifyPlaylists(last.track.uri, last.targetIds);
+    } else if (last.action === 'unsure') {
+      state.unsureTracks = state.unsureTracks.filter(t => t.uri !== last.track.uri);
     }
-    state.targetTrackUris.delete(last.track.uri);
-  } else if (last.action === 'unsure') {
-    state.unsureTracks = state.unsureTracks.filter(t => t.uri !== last.track.uri);
+  } else {
+    if (last.action === 'add') {
+      if (state.mode === 'demo') {
+        for (const tid of last.targetIds) {
+          const pl = state.demoPlaylists.find(p => p.id === tid);
+          if (pl) {
+            const pos = pl.tracks.findIndex(t => t.uri === last.track.uri);
+            if (pos !== -1) pl.tracks.splice(pos, 1);
+            pl.total = pl.tracks.length;
+          }
+        }
+        renderLibrarySelectors();
+      } else {
+        await removeTrackFromSpotifyPlaylists(last.track.uri, last.targetIds);
+      }
+      state.targetTrackUris.delete(last.track.uri);
+    } else if (last.action === 'unsure') {
+      state.unsureTracks = state.unsureTracks.filter(t => t.uri !== last.track.uri);
+    }
   }
 
   state.currentIndex = Math.max(0, Math.min(last.index, state.queue.length - 1));
@@ -1776,10 +1952,11 @@ function showPassCompleteScreen() {
   $('completeView').classList.remove('hidden');
   $('progressBarFill').style.width = '100%';
 
+  const isReview = state.activeWorkflow === 'review';
   const count = state.unsureTracks.length;
   if (count > 0) {
-    $('completeHeading').textContent = 'First Pass Done!';
-    $('completeSubtext').textContent = `You have ${count} song(s) in your Unsure pile. Want to sort through them now?`;
+    $('completeHeading').textContent = isReview ? 'Review Pass Done!' : 'First Pass Done!';
+    $('completeSubtext').textContent = `You have ${count} song(s) in your Unsure pile. Want to review them now?`;
     $('unsureSection').classList.remove('hidden');
     $('completeUnsureCount').textContent = count;
     const list = $('unsureTrackList');
@@ -1791,7 +1968,7 @@ function showPassCompleteScreen() {
       list.appendChild(row);
     }
   } else {
-    $('completeHeading').textContent = 'All Songs Sorted!';
+    $('completeHeading').textContent = isReview ? 'Playlist Review Complete!' : 'All Songs Sorted!';
     $('completeSubtext').textContent = '0 Unsure songs remaining — this session is marked Finished.';
     $('unsureSection').classList.add('hidden');
   }
@@ -1928,6 +2105,7 @@ function initApp() {
   $('redirectUriText').textContent = getRedirectUri();
   loadLocalState();
   initSwipeGestures();
+  setWorkflow('sort');
   renderFolderDropdowns();
   renderLibrarySelectors();
 
@@ -1935,6 +2113,9 @@ function initApp() {
     $('tutorialModal').classList.add('open');
     localStorage.setItem('tunder_seen_tutorial', '1');
   }
+
+  $('tabSortBtn').addEventListener('click', () => setWorkflow('sort'));
+  $('tabReviewBtn').addEventListener('click', () => setWorkflow('review'));
 
   $('modeDemoBtn').addEventListener('click', () => { exitToSetup(); switchMode('demo'); });
   $('modeLiveBtn').addEventListener('click', () => { exitToSetup(); switchMode('live'); });
@@ -2118,6 +2299,7 @@ function initApp() {
   });
 
   $('startSessionBtn').addEventListener('click', startNewSession);
+  $('startReviewBtn').addEventListener('click', startReviewSession);
   $('backToSetupBtn').addEventListener('click', exitToSetup);
   $('finishToMenuBtn').addEventListener('click', exitToSetup);
 
